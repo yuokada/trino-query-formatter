@@ -1,12 +1,12 @@
 package io.github.yuokada.subcommand;
 
-import io.github.yuokada.EntryCommand;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Callable;
+
 import picocli.AutoComplete;
 import picocli.CommandLine;
 import picocli.CommandLine.Model.ArgSpec;
@@ -14,19 +14,21 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Model.OptionSpec;
 import picocli.CommandLine.Spec;
 
+import io.github.yuokada.EntryCommand;
+
 /**
  * Generates shell completion scripts for the CLI.
  */
-@CommandLine.Command(
-    name = "generate-completion",
-    description = "Generate shell completion scripts.")
+@CommandLine.Command(name = "generate-completion", description = "Generate shell completion scripts.")
 public class GenerateCompletion implements Callable<Integer> {
 
     /**
      * Shell type to generate.
      */
-    @CommandLine.Option(names = {"--shell"}, defaultValue = "bash",
-        description = "Shell type: bash, zsh, or fish.")
+    @CommandLine.Option(
+            names = {"--shell"},
+            defaultValue = "bash",
+            description = "Shell type: bash, zsh, or fish.")
     private String shell;
 
     /**
@@ -41,8 +43,9 @@ public class GenerateCompletion implements Callable<Integer> {
         return switch (shellName) {
             case "bash", "zsh" -> printBashCompatibleScript();
             case "fish" -> printFishScript();
-            default -> throw new CommandLine.ParameterException(spec.commandLine(),
-                "Unsupported shell: " + this.shell + " (expected: bash, zsh, fish)");
+            default ->
+                throw new CommandLine.ParameterException(
+                        spec.commandLine(), "Unsupported shell: " + this.shell + " (expected: bash, zsh, fish)");
         };
     }
 
@@ -69,17 +72,13 @@ public class GenerateCompletion implements Callable<Integer> {
         return 0;
     }
 
-    private void appendFishCommand(
-        StringBuilder script, CommandSpec command, String rootName, String path) {
-        String condition = path == null
-            ? "__fish_use_subcommand"
-            : "__fish_seen_subcommand_from " + path;
+    private void appendFishCommand(StringBuilder script, CommandSpec command, String rootName, String path) {
+        String condition = path == null ? "__fish_use_subcommand" : "__fish_seen_subcommand_from " + path;
         appendFishOptions(script, command.options(), rootName, condition);
         for (Map.Entry<String, CommandLine> entry : directSubcommands(command).entrySet()) {
             String name = entry.getKey();
             CommandSpec subcommand = entry.getValue().getCommandSpec();
-            appendFishSubcommand(
-                script, rootName, condition, name, firstDescriptionLine(subcommand));
+            appendFishSubcommand(script, rootName, condition, name, firstDescriptionLine(subcommand));
             String nextPath = path == null ? name : path + " " + name;
             appendFishCommand(script, subcommand, rootName, nextPath);
         }
@@ -95,10 +94,13 @@ public class GenerateCompletion implements Callable<Integer> {
     }
 
     private static void appendFishSubcommand(
-        StringBuilder script, String rootName, String condition, String name, String description) {
-        script.append("complete -c ").append(rootName)
-            .append(" -n ").append(fishQuote(condition))
-            .append(" -a ").append(fishQuote(name));
+            StringBuilder script, String rootName, String condition, String name, String description) {
+        script.append("complete -c ")
+                .append(rootName)
+                .append(" -n ")
+                .append(fishQuote(condition))
+                .append(" -a ")
+                .append(fishQuote(name));
         if (!description.isBlank()) {
             script.append(" -d ").append(fishQuote(description));
         }
@@ -106,7 +108,7 @@ public class GenerateCompletion implements Callable<Integer> {
     }
 
     private static void appendFishOptions(
-        StringBuilder script, List<OptionSpec> options, String rootName, String condition) {
+            StringBuilder script, List<OptionSpec> options, String rootName, String condition) {
         for (OptionSpec option : options) {
             if (option.hidden()) {
                 continue;
@@ -117,8 +119,7 @@ public class GenerateCompletion implements Callable<Integer> {
                 continue;
             }
 
-            script.append("complete -c ").append(rootName)
-                .append(" -n ").append(fishQuote(condition));
+            script.append("complete -c ").append(rootName).append(" -n ").append(fishQuote(condition));
             if (longName != null) {
                 script.append(" -l ").append(longName.substring(2));
             }

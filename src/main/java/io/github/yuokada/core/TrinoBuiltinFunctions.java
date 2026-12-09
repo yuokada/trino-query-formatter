@@ -392,8 +392,7 @@ public final class TrinoBuiltinFunctions {
         ALL_BUILTIN_FUNCTIONS = Collections.unmodifiableSet(all);
     }
 
-    private TrinoBuiltinFunctions() {
-    }
+    private TrinoBuiltinFunctions() {}
 
     /**
      * Returns {@code true} if {@code functionName} (case-insensitive) is a known

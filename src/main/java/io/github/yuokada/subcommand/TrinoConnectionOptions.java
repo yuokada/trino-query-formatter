@@ -15,16 +15,16 @@ public class TrinoConnectionOptions {
      * When {@code null}, remote validation is disabled.
      */
     @CommandLine.Option(
-        names = {"--server"},
-        description = "Trino server host:port for remote EXPLAIN (TYPE VALIDATE) (e.g. localhost:8080)")
+            names = {"--server"},
+            description = "Trino server host:port for remote EXPLAIN (TYPE VALIDATE) (e.g. localhost:8080)")
     private String server;
 
     /**
      * Trino user name. Defaults to the current OS user when not specified.
      */
     @CommandLine.Option(
-        names = {"--server-user"},
-        description = "Trino user name (default: current OS user)")
+            names = {"--server-user"},
+            description = "Trino user name (default: current OS user)")
     private String user;
 
     /**
@@ -34,46 +34,46 @@ public class TrinoConnectionOptions {
      * The {@code TRINO_PASSWORD} environment variable is the recommended alternative for CI/CD.
      */
     @CommandLine.Option(
-        names = {"--server-password"},
-        description = "Password for Basic authentication (prefer TRINO_PASSWORD env var)."
-            + " Omit the value to be prompted interactively.",
-        arity = "0..1",
-        interactive = true)
+            names = {"--server-password"},
+            description = "Password for Basic authentication (prefer TRINO_PASSWORD env var)."
+                    + " Omit the value to be prompted interactively.",
+            arity = "0..1",
+            interactive = true)
     private String password;
 
     /**
      * Bearer access token for OAuth2 / JWT authentication.
      */
     @CommandLine.Option(
-        names = {"--server-access-token"},
-        description = "Bearer token for OAuth2/JWT authentication")
+            names = {"--server-access-token"},
+            description = "Bearer token for OAuth2/JWT authentication")
     private String accessToken;
 
     /**
      * Enables SSL/TLS for the connection.
      */
     @CommandLine.Option(
-        names = {"--server-ssl"},
-        defaultValue = "false",
-        description = "Enable SSL/TLS for the Trino connection")
+            names = {"--server-ssl"},
+            defaultValue = "false",
+            description = "Enable SSL/TLS for the Trino connection")
     private boolean ssl;
 
     /**
      * Disables SSL certificate verification (development use only).
      */
     @CommandLine.Option(
-        names = {"--server-ssl-trust-all"},
-        defaultValue = "false",
-        description = "Disable SSL certificate verification (development only)")
+            names = {"--server-ssl-trust-all"},
+            defaultValue = "false",
+            description = "Disable SSL certificate verification (development only)")
     private boolean sslTrustAll;
 
     /**
      * Timeout in seconds for the EXPLAIN (TYPE VALIDATE) request.
      */
     @CommandLine.Option(
-        names = {"--explain-timeout"},
-        defaultValue = "30",
-        description = "Timeout in seconds for EXPLAIN (TYPE VALIDATE) (default: 30)")
+            names = {"--explain-timeout"},
+            defaultValue = "30",
+            description = "Timeout in seconds for EXPLAIN (TYPE VALIDATE) (default: 30)")
     private int explainTimeout;
 
     /**

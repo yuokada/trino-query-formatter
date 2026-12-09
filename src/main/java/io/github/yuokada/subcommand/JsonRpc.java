@@ -1,27 +1,27 @@
 package io.github.yuokada.subcommand;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import io.github.yuokada.api.AnalyzerApi;
-import io.github.yuokada.api.FormatterApi;
-import io.github.yuokada.core.ExitCodes;
-import io.github.yuokada.core.KeywordCaseTransformer.KeywordCase;
-import io.github.yuokada.core.QueryAnalysisResult;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.concurrent.Callable;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import picocli.CommandLine;
+
+import io.github.yuokada.api.AnalyzerApi;
+import io.github.yuokada.api.FormatterApi;
+import io.github.yuokada.core.ExitCodes;
+import io.github.yuokada.core.KeywordCaseTransformer.KeywordCase;
+import io.github.yuokada.core.QueryAnalysisResult;
 
 /**
  * Minimal JSON-RPC 2.0 endpoint over stdin/stdout for editor integrations.
  */
-@CommandLine.Command(
-    name = "json-rpc",
-    description = "Run a JSON-RPC 2.0 endpoint over stdin/stdout.")
+@CommandLine.Command(name = "json-rpc", description = "Run a JSON-RPC 2.0 endpoint over stdin/stdout.")
 public class JsonRpc implements Callable<Integer> {
 
     /**
@@ -31,8 +31,7 @@ public class JsonRpc implements Callable<Integer> {
 
     @Override
     public Integer call() throws Exception {
-        try (BufferedReader reader = new BufferedReader(
-            new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 String trimmed = line.trim();

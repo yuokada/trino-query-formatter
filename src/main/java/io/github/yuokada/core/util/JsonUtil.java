@@ -16,8 +16,7 @@ public final class JsonUtil {
     /**
      * Private constructor to prevent instantiation of this utility class.
      */
-    private JsonUtil() {
-    }
+    private JsonUtil() {}
 
     /**
      * Escapes a Java string for JSON string literal context using Jackson's JsonStringEncoder.
@@ -34,4 +33,3 @@ public final class JsonUtil {
         return String.valueOf(escaped);
     }
 }
-

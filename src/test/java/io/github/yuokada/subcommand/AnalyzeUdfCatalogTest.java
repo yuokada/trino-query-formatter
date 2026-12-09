@@ -1,19 +1,20 @@
 package io.github.yuokada.subcommand;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * End-to-end tests for the {@code --udf-catalog} option and W003 lint rule.
@@ -51,8 +52,7 @@ class AnalyzeUdfCatalogTest {
         analyze.call();
 
         String out = outContent.toString(StandardCharsets.UTF_8);
-        assertFalse(out.contains("W003"),
-            "W003 should not appear without --udf-catalog: " + out);
+        assertFalse(out.contains("W003"), "W003 should not appear without --udf-catalog: " + out);
     }
 
     // ---- W003 triggered on arity mismatch -----------------------------------
@@ -63,7 +63,7 @@ class AnalyzeUdfCatalogTest {
         Files.writeString(yaml, "functions:\n  - name: my_fn\n    arity: 2\n");
 
         Path sql = tempDir.resolve("q.sql");
-        Files.writeString(sql, "SELECT my_fn(a) FROM t;");  // expects 2, got 1
+        Files.writeString(sql, "SELECT my_fn(a) FROM t;"); // expects 2, got 1
 
         Analyze analyze = new Analyze();
         analyze.setSqlFile(sql.toString());
@@ -87,7 +87,7 @@ class AnalyzeUdfCatalogTest {
         Files.writeString(yaml, "functions:\n  - name: my_fn\n    arity: 2\n");
 
         Path sql = tempDir.resolve("q.sql");
-        Files.writeString(sql, "SELECT my_fn(a, b) FROM t;");  // correct: 2 args
+        Files.writeString(sql, "SELECT my_fn(a, b) FROM t;"); // correct: 2 args
 
         Analyze analyze = new Analyze();
         analyze.setSqlFile(sql.toString());
@@ -108,7 +108,7 @@ class AnalyzeUdfCatalogTest {
         Files.writeString(yaml, "functions:\n  - name: variadic\n    minArgs: 2\n");
 
         Path sql = tempDir.resolve("q.sql");
-        Files.writeString(sql, "SELECT variadic(a) FROM t;");  // expects >= 2, got 1
+        Files.writeString(sql, "SELECT variadic(a) FROM t;"); // expects >= 2, got 1
 
         Analyze analyze = new Analyze();
         analyze.setSqlFile(sql.toString());
@@ -127,8 +127,7 @@ class AnalyzeUdfCatalogTest {
     @Test
     void testNoW003_unconstrained(@TempDir Path tempDir) throws IOException {
         Path yaml = tempDir.resolve("udfs.yaml");
-        Files.writeString(yaml,
-            "functions:\n  - name: my_fn\n    description: \"known but unconstrained\"\n");
+        Files.writeString(yaml, "functions:\n  - name: my_fn\n    description: \"known but unconstrained\"\n");
 
         Path sql = tempDir.resolve("q.sql");
         Files.writeString(sql, "SELECT my_fn(a, b, c, d) FROM t;");
@@ -152,7 +151,7 @@ class AnalyzeUdfCatalogTest {
         Files.writeString(yaml, "functions:\n  - name: my_fn\n    arity: 1\n");
 
         Path sql = tempDir.resolve("q.sql");
-        Files.writeString(sql, "SELECT my_fn(a) FROM t;");  // correct arity
+        Files.writeString(sql, "SELECT my_fn(a) FROM t;"); // correct arity
 
         Analyze analyze = new Analyze();
         analyze.setSqlFile(sql.toString());
@@ -164,11 +163,9 @@ class AnalyzeUdfCatalogTest {
 
         String out = outContent.toString(StandardCharsets.UTF_8);
         // my_fn is in the catalog → should not generate W002
-        assertFalse(out.contains("W002"),
-            "Catalog function should not produce W002: " + out);
+        assertFalse(out.contains("W002"), "Catalog function should not produce W002: " + out);
         // Arity matches → no W003 either
-        assertFalse(out.contains("W003"),
-            "No W003 when arity matches: " + out);
+        assertFalse(out.contains("W003"), "No W003 when arity matches: " + out);
     }
 
     // ---- W002 for unknown + W003 for catalog function with wrong arity ------
@@ -193,8 +190,7 @@ class AnalyzeUdfCatalogTest {
 
         String out = outContent.toString(StandardCharsets.UTF_8);
         assertTrue(out.contains("W002"), "W002 should appear for unknown_fn: " + out);
-        assertTrue(out.contains("W003"),
-            "W003 should appear for catalog_fn arity mismatch: " + out);
+        assertTrue(out.contains("W003"), "W003 should appear for catalog_fn arity mismatch: " + out);
         assertTrue(out.contains("unknown_fn"), "unknown_fn should appear: " + out);
         assertTrue(out.contains("catalog_fn"), "catalog_fn should appear: " + out);
     }
@@ -275,7 +271,7 @@ class AnalyzeUdfCatalogTest {
         Files.writeString(yaml, "functions:\n  - name: catalog_fn\n    arity: 2\n");
 
         Path sql = tempDir.resolve("q.sql");
-        Files.writeString(sql, "SELECT other_fn(a, b, c) FROM t;");  // other_fn not in catalog
+        Files.writeString(sql, "SELECT other_fn(a, b, c) FROM t;"); // other_fn not in catalog
 
         Analyze analyze = new Analyze();
         analyze.setSqlFile(sql.toString());

@@ -1,9 +1,5 @@
 package io.github.yuokada.config;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -11,6 +7,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
 /**
  * Loads project config defaults from YAML.
@@ -22,13 +23,12 @@ public final class ProjectConfigLoader {
      */
     public static final String CONFIG_FILENAME = ".trino-query-formatter.yml";
 
-    private static final ObjectMapper YAML_MAPPER = new ObjectMapper(new YAMLFactory())
-        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private static final ObjectMapper YAML_MAPPER =
+            new ObjectMapper(new YAMLFactory()).configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     private static Path workingDirectoryOverride;
     private static Path userHomeOverride;
 
-    private ProjectConfigLoader() {
-    }
+    private ProjectConfigLoader() {}
 
     /**
      * Resolves and loads the project config file.
@@ -46,9 +46,8 @@ public final class ProjectConfigLoader {
             JsonNode root = YAML_MAPPER.readTree(input);
             List<String> warnings = new ArrayList<>();
             validateKeys(root, warnings);
-            ProjectConfig config = root == null
-                ? new ProjectConfig()
-                : YAML_MAPPER.treeToValue(root, ProjectConfig.class);
+            ProjectConfig config =
+                    root == null ? new ProjectConfig() : YAML_MAPPER.treeToValue(root, ProjectConfig.class);
             if (config.getAnalyze() == null) {
                 config.setAnalyze(new AnalyzeConfig());
             }
@@ -60,8 +59,7 @@ public final class ProjectConfigLoader {
             }
             return new LoadedProjectConfig(configPath, config, warnings);
         } catch (IOException e) {
-            throw new ConfigException("Failed to load config file: " + configPath + ": "
-                + e.getMessage(), e);
+            throw new ConfigException("Failed to load config file: " + configPath + ": " + e.getMessage(), e);
         }
     }
 
@@ -130,26 +128,21 @@ public final class ProjectConfigLoader {
         if (root == null || !root.isObject()) {
             return;
         }
-        validateObjectKeys(root, "", warnings,
-            Set.of("analyze", "format", "lint"));
-        validateNested(root, "analyze", warnings,
-            Set.of("format", "details", "validate-functions", "udf-catalog", "server"));
-        validateNested(root, "format", warnings,
-            Set.of("check", "diff", "keyword-case"));
-        validateNested(root, "lint", warnings,
-            Set.of("disable-rules", "enable-rules"));
+        validateObjectKeys(root, "", warnings, Set.of("analyze", "format", "lint"));
+        validateNested(
+                root, "analyze", warnings, Set.of("format", "details", "validate-functions", "udf-catalog", "server"));
+        validateNested(root, "format", warnings, Set.of("check", "diff", "keyword-case"));
+        validateNested(root, "lint", warnings, Set.of("disable-rules", "enable-rules"));
     }
 
-    private static void validateNested(JsonNode root, String fieldName, List<String> warnings,
-        Set<String> allowed) {
+    private static void validateNested(JsonNode root, String fieldName, List<String> warnings, Set<String> allowed) {
         JsonNode node = root.get(fieldName);
         if (node != null && node.isObject()) {
             validateObjectKeys(node, fieldName + ".", warnings, allowed);
         }
     }
 
-    private static void validateObjectKeys(JsonNode node, String prefix, List<String> warnings,
-        Set<String> allowed) {
+    private static void validateObjectKeys(JsonNode node, String prefix, List<String> warnings, Set<String> allowed) {
         node.fieldNames().forEachRemaining(fieldName -> {
             if (!allowed.contains(fieldName)) {
                 warnings.add("Warning: unknown config key: " + prefix + fieldName);

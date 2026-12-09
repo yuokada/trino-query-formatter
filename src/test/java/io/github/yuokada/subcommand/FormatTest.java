@@ -1,21 +1,23 @@
 package io.github.yuokada.subcommand;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import io.github.yuokada.core.ExitCodes;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import io.github.yuokada.core.ExitCodes;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FormatTest {
 
@@ -109,8 +111,7 @@ class FormatTest {
             int exitCode = format.call();
 
             assertEquals(ExitCodes.WARNING, exitCode, "Unformatted SQL should exit WARNING");
-            assertTrue(errContent.toString().contains("Would reformat"),
-                "Should print 'Would reformat' to stderr");
+            assertTrue(errContent.toString().contains("Would reformat"), "Should print 'Would reformat' to stderr");
         } finally {
             System.setErr(originalErr);
         }
@@ -146,8 +147,7 @@ class FormatTest {
         format.call();
 
         String output = outContent.toString().trim();
-        assertTrue(output.contains("-- my comment"),
-            "Trailing line comment should be preserved in output: " + output);
+        assertTrue(output.contains("-- my comment"), "Trailing line comment should be preserved in output: " + output);
     }
 
     @Test
@@ -160,8 +160,8 @@ class FormatTest {
         format.call();
 
         String output = outContent.toString().trim();
-        assertTrue(output.contains("/* copyright */"),
-            "Leading block comment should be preserved in output: " + output);
+        assertTrue(
+                output.contains("/* copyright */"), "Leading block comment should be preserved in output: " + output);
     }
 
     @Test
@@ -249,8 +249,9 @@ class FormatTest {
             // Output should still be produced
             assertFalse(outContent.toString().isBlank(), "Output should still be produced");
             // Warning should be printed to stderr
-            assertTrue(errContent.toString().contains("exceeds max-line-length"),
-                "Should warn about long lines: " + errContent);
+            assertTrue(
+                    errContent.toString().contains("exceeds max-line-length"),
+                    "Should warn about long lines: " + errContent);
         } finally {
             System.setErr(originalErr);
         }
@@ -270,16 +271,14 @@ class FormatTest {
             format.setMaxLineLength(0); // 0 = unlimited
             format.call();
 
-            assertFalse(errContent.toString().contains("exceeds"),
-                "No warning expected when max-line-length=0");
+            assertFalse(errContent.toString().contains("exceeds"), "No warning expected when max-line-length=0");
         } finally {
             System.setErr(originalErr);
         }
     }
 
     @Test
-    void testIdempotentFormatting_withLargeSqlAndComments(@TempDir Path tempDir)
-        throws IOException {
+    void testIdempotentFormatting_withLargeSqlAndComments(@TempDir Path tempDir) throws IOException {
         Path sqlFile = tempDir.resolve("large.sql");
         String sql = """
             /* leading block comment */
@@ -295,7 +294,7 @@ class FormatTest {
             HAVING COUNT(*) > 0
             ORDER BY 1,2
             ;
-            
+
             -- second statement with CTE and subquery
             WITH a AS (
               SELECT id FROM catalog1.schema.table_three WHERE flag = true
@@ -352,8 +351,10 @@ class FormatTest {
         int exitCode = format.call();
 
         assertEquals(ExitCodes.OK, exitCode, "Already-formatted SQL should exit OK");
-        assertEquals("", outContent.toString(StandardCharsets.UTF_8),
-            "No diff output expected when file is already formatted");
+        assertEquals(
+                "",
+                outContent.toString(StandardCharsets.UTF_8),
+                "No diff output expected when file is already formatted");
     }
 
     @Test
@@ -385,8 +386,7 @@ class FormatTest {
             int exitCode = format.call();
 
             assertEquals(ExitCodes.ERROR, exitCode, "--diff with stdin should exit ERROR");
-            assertTrue(errContent.toString().contains("--check/--diff"),
-                "Error message should mention --check/--diff");
+            assertTrue(errContent.toString().contains("--check/--diff"), "Error message should mention --check/--diff");
         } finally {
             System.setErr(originalErr);
         }

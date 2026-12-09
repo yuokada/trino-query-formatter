@@ -1,18 +1,19 @@
 package io.github.yuokada;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EntryCommandTest {
 
@@ -103,8 +104,7 @@ class EntryCommandTest {
     @Test
     void format_fromStdin_viaCommandLine() {
         String sql = "select * from foo;select * from bar;\n";
-        System.setIn(
-            new ByteArrayInputStream(sql.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        System.setIn(new ByteArrayInputStream(sql.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 
         int exit = new CommandLine(new EntryCommand()).execute("format");
 
@@ -124,16 +124,15 @@ class EntryCommandTest {
     @Test
     void analyze_fromStdin_viaCommandLine() {
         String sql = "SELECT * FROM catalog1.schema.tbl1; SELECT 1;\n";
-        System.setIn(
-            new ByteArrayInputStream(sql.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        System.setIn(new ByteArrayInputStream(sql.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 
         int exit = new CommandLine(new EntryCommand()).execute("analyze");
 
         assertEquals(1, exit);
         assertEquals("", outContent.toString().trim());
         assertEquals(
-            "analyze supports exactly one query; found multiple statements",
-            errContent.toString().trim());
+                "analyze supports exactly one query; found multiple statements",
+                errContent.toString().trim());
     }
 
     @Test
@@ -146,7 +145,7 @@ class EntryCommandTest {
         assertEquals(1, exit);
         assertEquals("", outContent.toString().trim());
         assertEquals(
-            "analyze supports exactly one query; found multiple statements",
-            errContent.toString().trim());
+                "analyze supports exactly one query; found multiple statements",
+                errContent.toString().trim());
     }
 }

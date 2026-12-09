@@ -1,7 +1,8 @@
 package io.github.yuokada.subcommand.output;
 
-import io.github.yuokada.core.QueryAnalysisResult;
 import java.io.IOException;
+
+import io.github.yuokada.core.QueryAnalysisResult;
 
 /**
  * Printer for analysis results. Implementations define format-specific output.
@@ -16,8 +17,7 @@ public interface AnalysisPrinter extends AutoCloseable {
      * @param originalSql The original SQL text of the statement (used for AST printing and context).
      * @throws IOException if writing fails.
      */
-    void printStatement(QueryAnalysisResult result, Integer queryId, String originalSql)
-        throws IOException;
+    void printStatement(QueryAnalysisResult result, Integer queryId, String originalSql) throws IOException;
 
     /**
      * Flushes and releases resources.
@@ -26,4 +26,3 @@ public interface AnalysisPrinter extends AutoCloseable {
      */
     void close() throws IOException;
 }
-

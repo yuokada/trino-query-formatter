@@ -1,7 +1,8 @@
 package io.github.yuokada.core;
 
-import io.github.yuokada.subcommand.TrinoConnectionOptions;
 import java.util.List;
+
+import io.github.yuokada.subcommand.TrinoConnectionOptions;
 
 /**
  * Implements the two-phase validation strategy:
@@ -17,8 +18,7 @@ import java.util.List;
  */
 public final class TrinoRemoteValidator {
 
-    private TrinoRemoteValidator() {
-    }
+    private TrinoRemoteValidator() {}
 
     /**
      * Runs Phase 2 remote validation if appropriate, and returns the combined result.
@@ -42,11 +42,7 @@ public final class TrinoRemoteValidator {
      *         Phase 1 result when Phase 2 was skipped
      */
     public static QueryAnalysisResult validate(
-            QueryAnalysisResult phase1,
-            String sql,
-            TrinoConnectionOptions opts,
-            String catalog,
-            String schema) {
+            QueryAnalysisResult phase1, String sql, TrinoConnectionOptions opts, String catalog, String schema) {
 
         if (!opts.isEnabled()) {
             return phase1;
@@ -54,8 +50,7 @@ public final class TrinoRemoteValidator {
 
         // Skip Phase 2 when Phase 1 has any ERROR-level finding
         List<LintFinding> phase1Findings = phase1.getFindings();
-        boolean phase1HasError = phase1Findings.stream()
-            .anyMatch(f -> f.getSeverity() == LintFinding.Severity.ERROR);
+        boolean phase1HasError = phase1Findings.stream().anyMatch(f -> f.getSeverity() == LintFinding.Severity.ERROR);
         if (phase1HasError) {
             return phase1;
         }

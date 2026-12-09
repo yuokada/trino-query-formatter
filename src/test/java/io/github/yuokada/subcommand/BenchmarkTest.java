@@ -1,14 +1,16 @@
 package io.github.yuokada.subcommand;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import io.github.yuokada.EntryCommand;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import io.github.yuokada.EntryCommand;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BenchmarkTest {
 
@@ -27,12 +29,8 @@ class BenchmarkTest {
 
     @Test
     void benchmark_runsAndPrintsMetrics() {
-        int exit = EntryCommand.newCommandLine().execute(
-            "benchmark",
-            "--segments", "5",
-            "--warmup", "0",
-            "--iterations", "1",
-            "--mode", "format");
+        int exit = EntryCommand.newCommandLine()
+                .execute("benchmark", "--segments", "5", "--warmup", "0", "--iterations", "1", "--mode", "format");
 
         String out = outContent.toString();
         assertEquals(0, exit);

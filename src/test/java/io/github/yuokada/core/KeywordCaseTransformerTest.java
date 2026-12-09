@@ -1,12 +1,13 @@
 package io.github.yuokada.core;
 
+import org.junit.jupiter.api.Test;
+
+import io.github.yuokada.core.KeywordCaseTransformer.KeywordCase;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import io.github.yuokada.core.KeywordCaseTransformer.KeywordCase;
-import org.junit.jupiter.api.Test;
 
 class KeywordCaseTransformerTest {
 
@@ -30,8 +31,7 @@ class KeywordCaseTransformerTest {
         // TD_TIME_FORMAT is not in the keyword set, so it must be preserved.
         String sql = "SELECT TD_TIME_FORMAT(time, 'yyyy') FROM foo";
         String result = KeywordCaseTransformer.transform(sql, sql, KeywordCase.LOWER);
-        assertTrue(result.contains("TD_TIME_FORMAT"),
-            "Non-keyword identifier should be preserved");
+        assertTrue(result.contains("TD_TIME_FORMAT"), "Non-keyword identifier should be preserved");
         assertTrue(result.contains("select"), "SELECT should be lowercased");
         assertTrue(result.contains("from"), "FROM should be lowercased");
     }
@@ -91,8 +91,7 @@ class KeywordCaseTransformerTest {
         String formatted = "SELECT TD_TIME_FORMAT(time, 'yyyy') FROM foo";
         String original = "select TD_TIME_FORMAT(time, 'yyyy') from foo";
         String result = KeywordCaseTransformer.transform(formatted, original, KeywordCase.KEEP);
-        assertTrue(result.contains("TD_TIME_FORMAT"),
-            "Non-keyword identifier casing should be unchanged");
+        assertTrue(result.contains("TD_TIME_FORMAT"), "Non-keyword identifier casing should be unchanged");
     }
 
     @Test

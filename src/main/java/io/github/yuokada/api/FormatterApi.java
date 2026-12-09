@@ -1,13 +1,14 @@
 package io.github.yuokada.api;
 
-import static com.google.common.base.Preconditions.checkState;
-import static io.trino.sql.SqlFormatter.formatSql;
+import io.trino.sql.parser.SqlParser;
+import io.trino.sql.tree.Statement;
 
 import io.github.yuokada.core.CommentPreservingFormatter;
 import io.github.yuokada.core.KeywordCaseTransformer;
 import io.github.yuokada.core.KeywordCaseTransformer.KeywordCase;
-import io.trino.sql.parser.SqlParser;
-import io.trino.sql.tree.Statement;
+
+import static com.google.common.base.Preconditions.checkState;
+import static io.trino.sql.SqlFormatter.formatSql;
 
 /**
  * Library-facing API for formatting a single SQL statement.
@@ -19,8 +20,7 @@ public final class FormatterApi {
      */
     private static final SqlParser SQL_PARSER = new SqlParser();
 
-    private FormatterApi() {
-    }
+    private FormatterApi() {}
 
     /**
      * Formats one SQL statement using the same formatter pipeline as the CLI.
@@ -35,8 +35,7 @@ public final class FormatterApi {
         Statement statement = SQL_PARSER.createStatement(cleanSql);
         String formattedSql = formatSql(statement);
         checkState(
-            statement.equals(SQL_PARSER.createStatement(formattedSql)),
-            "Formatted SQL is different than original");
+                statement.equals(SQL_PARSER.createStatement(formattedSql)), "Formatted SQL is different than original");
         String cased = KeywordCaseTransformer.transform(formattedSql, sql, keywordCase);
         String withComments = CommentPreservingFormatter.reinsert(cased, sql);
         return applyIndentSize(withComments, indentSize);

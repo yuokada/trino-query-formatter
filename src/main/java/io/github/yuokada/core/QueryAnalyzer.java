@@ -1,6 +1,16 @@
 package io.github.yuokada.core;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 import com.google.common.collect.ImmutableSet;
+import org.antlr.v4.runtime.CharStream;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.TokenSource;
+import org.jboss.logging.Logger;
 import io.trino.cli.lexer.DelimiterLexer;
 import io.trino.grammar.sql.SqlBaseParser;
 import io.trino.sql.parser.SqlParser;
@@ -27,20 +37,10 @@ import io.trino.sql.tree.Table;
 import io.trino.sql.tree.Update;
 import io.trino.sql.tree.With;
 import io.trino.sql.tree.WithQuery;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import org.antlr.v4.runtime.CharStream;
-import org.antlr.v4.runtime.CharStreams;
-import org.antlr.v4.runtime.Token;
-import org.antlr.v4.runtime.TokenSource;
-import org.jboss.logging.Logger;
 
 public final class QueryAnalyzer {
 
-    private QueryAnalyzer() {
-    }
+    private QueryAnalyzer() {}
 
     /**
      * Logger for this class.
@@ -106,8 +106,7 @@ public final class QueryAnalyzer {
      * @param defaultSchema  default schema for unqualified names (nullable)
      * @return analysis result for the statement
      */
-    public static QueryAnalysisResult analyze(String sql, String defaultCatalog,
-        String defaultSchema) {
+    public static QueryAnalysisResult analyze(String sql, String defaultCatalog, String defaultSchema) {
         // Pass null knownFunctions to signal "no UDF validation" — unknown functions are
         // not collected and no W002 findings are generated.
         return analyze(sql, defaultCatalog, defaultSchema, null);
@@ -127,8 +126,8 @@ public final class QueryAnalyzer {
      * @param knownFunctions additional user-defined function names to treat as known (nullable)
      * @return analysis result for the statement
      */
-    public static QueryAnalysisResult analyze(String sql, String defaultCatalog,
-        String defaultSchema, Set<String> knownFunctions) {
+    public static QueryAnalysisResult analyze(
+            String sql, String defaultCatalog, String defaultSchema, Set<String> knownFunctions) {
         return analyze(sql, defaultCatalog, defaultSchema, knownFunctions, null);
     }
 
@@ -153,8 +152,12 @@ public final class QueryAnalyzer {
      *                       W003)
      * @return analysis result for the statement
      */
-    public static QueryAnalysisResult analyze(String sql, String defaultCatalog,
-        String defaultSchema, Set<String> knownFunctions, Map<String, UdfDefinition> udfCatalog) {
+    public static QueryAnalysisResult analyze(
+            String sql,
+            String defaultCatalog,
+            String defaultSchema,
+            Set<String> knownFunctions,
+            Map<String, UdfDefinition> udfCatalog) {
         Set<String> normalizedKnown = normalizeKnownFunctions(knownFunctions);
         QueryAnalysisResult.Builder b = new QueryAnalysisResult.Builder();
         try {
@@ -191,8 +194,7 @@ public final class QueryAnalyzer {
                 b.hasUnqualifiedInMultiCatalog(containsUnqualifiedTable(statement));
             }
             // Extended details (including unknown function detection and arity checking)
-            collectExtendedDetails(statement, b, defaultCatalog, defaultSchema, catalogs,
-                normalizedKnown, udfCatalog);
+            collectExtendedDetails(statement, b, defaultCatalog, defaultSchema, catalogs, normalizedKnown, udfCatalog);
             return b.build();
         } catch (RuntimeException e) {
             // Return partial info with parse error message
@@ -233,8 +235,8 @@ public final class QueryAnalyzer {
      * @param defaultCatalog default catalog for un/partially qualified names (nullable)
      * @param defaultSchema  default schema for unqualified names (nullable)
      */
-    private static void collectTablesAndCatalogs(Node node, Set<String> tables,
-        Set<String> catalogs, String defaultCatalog, String defaultSchema) {
+    private static void collectTablesAndCatalogs(
+            Node node, Set<String> tables, Set<String> catalogs, String defaultCatalog, String defaultSchema) {
         if (node instanceof Table table) {
             QualifiedName qn = table.getName();
             // Join original parts to preserve quoted identifiers as much as possible
@@ -275,9 +277,14 @@ public final class QueryAnalyzer {
      * @param knownFunctions user-supplied known function names (lowercase; null = W002 disabled)
      * @param udfCatalog     UDF definitions for arity checking (nullable; null = W003 disabled)
      */
-    private static void collectExtendedDetails(Node node, QueryAnalysisResult.Builder b,
-        String defaultCatalog, String defaultSchema, Set<String> catalogs,
-        Set<String> knownFunctions, Map<String, UdfDefinition> udfCatalog) {
+    private static void collectExtendedDetails(
+            Node node,
+            QueryAnalysisResult.Builder b,
+            String defaultCatalog,
+            String defaultSchema,
+            Set<String> catalogs,
+            Set<String> knownFunctions,
+            Map<String, UdfDefinition> udfCatalog) {
         if (node instanceof With with) {
             for (WithQuery wq : with.getQueries()) {
                 b.addCte(wq.getName().getValue());
@@ -300,9 +307,7 @@ public final class QueryAnalyzer {
                 b.addFunctionScalar(lower);
             }
             // knownFunctions == null means W002 is disabled; skip unknown-function check.
-            if (knownFunctions != null
-                && !TrinoBuiltinFunctions.isBuiltin(lower)
-                && !knownFunctions.contains(lower)) {
+            if (knownFunctions != null && !TrinoBuiltinFunctions.isBuiltin(lower) && !knownFunctions.contains(lower)) {
                 b.addUnknownFunction(lower);
             }
             // udfCatalog == null means W003 is disabled; skip arity check.
@@ -331,8 +336,7 @@ public final class QueryAnalyzer {
             b.addWriteTarget(joined);
         }
         for (Node child : node.getChildren()) {
-            collectExtendedDetails(child, b, defaultCatalog, defaultSchema, catalogs,
-                knownFunctions, udfCatalog);
+            collectExtendedDetails(child, b, defaultCatalog, defaultSchema, catalogs, knownFunctions, udfCatalog);
         }
     }
 
@@ -410,8 +414,8 @@ public final class QueryAnalyzer {
             } else if (token.getType() == SqlBaseParser.DELIMITER) {
                 System.out.println(token.getText());
             } else if (token.getType() == SqlBaseParser.EMPTY
-                || token.getType() == SqlBaseParser.COMMENT
-                || token.getType() == SqlBaseParser.WS) {
+                    || token.getType() == SqlBaseParser.COMMENT
+                    || token.getType() == SqlBaseParser.WS) {
                 // Do nothing
                 LOGGER.debug("Skip: " + token);
             } else {
@@ -510,8 +514,11 @@ public final class QueryAnalyzer {
             sb.append("[name=").append(qualifiedNameStr(ctas.getName())).append("]");
         } else if (node instanceof Join join) {
             String criteria = join.getCriteria().isPresent() ? "on" : "none";
-            sb.append("[type=").append(join.getType().name())
-                .append(",criteria=").append(criteria).append("]");
+            sb.append("[type=")
+                    .append(join.getType().name())
+                    .append(",criteria=")
+                    .append(criteria)
+                    .append("]");
         } else if (node instanceof WithQuery wq) {
             sb.append("[name=").append(wq.getName().getValue()).append("]");
         } else if (node instanceof Limit lim) {
@@ -554,8 +561,8 @@ public final class QueryAnalyzer {
     private static boolean emitOutlineLine(Node node, StringBuilder sb, int depth) {
         if (node instanceof With with) {
             List<String> names = with.getQueries().stream()
-                .map(wq -> wq.getName().getValue())
-                .toList();
+                    .map(wq -> wq.getName().getValue())
+                    .toList();
             indent(sb, depth);
             sb.append("WITH: ").append(String.join(", ", names)).append('\n');
             return true;
@@ -580,22 +587,33 @@ public final class QueryAnalyzer {
         return false;
     }
 
-    private static void emitQuerySpecOutline(QuerySpecification qs, StringBuilder sb,
-        int depth, int maxDepth) {
-        boolean hasStar = qs.getSelect().getSelectItems().stream()
-            .anyMatch(item -> item instanceof AllColumns);
+    private static void emitQuerySpecOutline(QuerySpecification qs, StringBuilder sb, int depth, int maxDepth) {
+        boolean hasStar = qs.getSelect().getSelectItems().stream().anyMatch(item -> item instanceof AllColumns);
         int colCount = qs.getSelect().getSelectItems().size();
         String selectLabel = (qs.getSelect().isDistinct() ? "SELECT DISTINCT" : "SELECT")
-            + ": " + (hasStar ? "*" : colCount + " column(s)");
+                + ": "
+                + (hasStar ? "*" : colCount + " column(s)");
         indent(sb, depth);
         sb.append(selectLabel).append('\n');
         // FROM / JOINs
         qs.getFrom().ifPresent(from -> outlineRecurse(from, sb, depth, maxDepth));
         // Clauses
-        qs.getWhere().ifPresent(w -> { indent(sb, depth); sb.append("WHERE: (predicate)\n"); });
-        qs.getGroupBy().ifPresent(g -> { indent(sb, depth); sb.append("GROUP BY\n"); });
-        qs.getHaving().ifPresent(h -> { indent(sb, depth); sb.append("HAVING: (predicate)\n"); });
-        qs.getOrderBy().ifPresent(o -> { indent(sb, depth); sb.append("ORDER BY\n"); });
+        qs.getWhere().ifPresent(w -> {
+            indent(sb, depth);
+            sb.append("WHERE: (predicate)\n");
+        });
+        qs.getGroupBy().ifPresent(g -> {
+            indent(sb, depth);
+            sb.append("GROUP BY\n");
+        });
+        qs.getHaving().ifPresent(h -> {
+            indent(sb, depth);
+            sb.append("HAVING: (predicate)\n");
+        });
+        qs.getOrderBy().ifPresent(o -> {
+            indent(sb, depth);
+            sb.append("ORDER BY\n");
+        });
         qs.getLimit().ifPresent(l -> {
             indent(sb, depth);
             if (l instanceof LongLiteral ll) {
@@ -609,8 +627,8 @@ public final class QueryAnalyzer {
     // --- Shared helpers ---
 
     private static String qualifiedNameStr(QualifiedName qn) {
-        return String.join(".",
-            qn.getOriginalParts().stream().map(Object::toString).toList());
+        return String.join(
+                ".", qn.getOriginalParts().stream().map(Object::toString).toList());
     }
 
     private static void indent(StringBuilder sb, int depth) {
@@ -627,8 +645,8 @@ public final class QueryAnalyzer {
      * @param catalogs       Set of catalogs to be updated with detected catalog names.
      * @return The fully qualified name string.
      */
-    private static String resolveName(QualifiedName qn, String defaultCatalog, String defaultSchema,
-        java.util.Set<String> catalogs) {
+    private static String resolveName(
+            QualifiedName qn, String defaultCatalog, String defaultSchema, java.util.Set<String> catalogs) {
         var parts = qn.getOriginalParts();
         int size = parts.size();
         if (size >= 3) {
@@ -640,14 +658,13 @@ public final class QueryAnalyzer {
         }
     }
 
-    private static String resolveFullyQualifiedName(java.util.List<?> parts,
-        java.util.Set<String> catalogs) {
+    private static String resolveFullyQualifiedName(java.util.List<?> parts, java.util.Set<String> catalogs) {
         catalogs.add(parts.get(0).toString());
         return String.join(".", parts.stream().map(Object::toString).toList());
     }
 
-    private static String resolveSemiQualifiedName(java.util.List<?> parts, String defaultCatalog,
-        java.util.Set<String> catalogs) {
+    private static String resolveSemiQualifiedName(
+            java.util.List<?> parts, String defaultCatalog, java.util.Set<String> catalogs) {
         String schema = parts.get(0).toString();
         String table = parts.get(1).toString();
         if (defaultCatalog != null && !defaultCatalog.isEmpty()) {
@@ -657,11 +674,10 @@ public final class QueryAnalyzer {
         return String.join(".", schema, table);
     }
 
-    private static String resolveUnqualifiedName(java.util.List<?> parts, String defaultCatalog,
-        String defaultSchema, java.util.Set<String> catalogs) {
+    private static String resolveUnqualifiedName(
+            java.util.List<?> parts, String defaultCatalog, String defaultSchema, java.util.Set<String> catalogs) {
         String table = parts.get(0).toString();
-        if (defaultCatalog != null && !defaultCatalog.isEmpty()
-            && defaultSchema != null && !defaultSchema.isEmpty()) {
+        if (defaultCatalog != null && !defaultCatalog.isEmpty() && defaultSchema != null && !defaultSchema.isEmpty()) {
             catalogs.add(defaultCatalog);
             return String.join(".", defaultCatalog, defaultSchema, table);
         }
@@ -677,21 +693,20 @@ public final class QueryAnalyzer {
     public static String detectQueryType(String sql) {
         Statement statement = sqlParser.createStatement(sql);
         if (statement instanceof Query
-            || statement instanceof Insert
-            || statement instanceof Delete
-            || statement instanceof Update) {
+                || statement instanceof Insert
+                || statement instanceof Delete
+                || statement instanceof Update) {
             return statement.getClass().getSimpleName();
         } else if (statement instanceof CreateTable) {
             return statement.getClass().getSimpleName();
         } else if (statement instanceof DropTable) {
             return statement.getClass().getSimpleName();
         } else if (statement instanceof ShowCatalogs
-            || statement instanceof CreateCatalog
-            || statement instanceof DropCatalog) {
+                || statement instanceof CreateCatalog
+                || statement instanceof DropCatalog) {
             return statement.getClass().getSimpleName();
         } else {
             return String.format("Unknown: %s", statement.getClass().getSimpleName());
         }
     }
-
 }

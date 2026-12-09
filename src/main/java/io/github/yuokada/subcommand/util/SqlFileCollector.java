@@ -15,8 +15,7 @@ import java.util.stream.Stream;
  */
 public final class SqlFileCollector {
 
-    private SqlFileCollector() {
-    }
+    private SqlFileCollector() {}
 
     /**
      * Recursively collects {@code *.sql} files under a directory.
@@ -32,11 +31,13 @@ public final class SqlFileCollector {
         List<Path> files = new ArrayList<>();
         try (Stream<Path> walk = Files.walk(baseDir)) {
             walk.filter(Files::isRegularFile)
-                .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)
-                    .endsWith(".sql"))
-                .filter(path -> !matchesAny(path, baseDir, excludeMatchers))
-                .sorted()
-                .forEach(files::add);
+                    .filter(path -> path.getFileName()
+                            .toString()
+                            .toLowerCase(Locale.ROOT)
+                            .endsWith(".sql"))
+                    .filter(path -> !matchesAny(path, baseDir, excludeMatchers))
+                    .sorted()
+                    .forEach(files::add);
         }
         return files;
     }
@@ -58,8 +59,9 @@ public final class SqlFileCollector {
         if (matchers.isEmpty()) {
             return false;
         }
-        Path relative = baseDir.toAbsolutePath().normalize()
-            .relativize(path.toAbsolutePath().normalize());
+        Path relative = baseDir.toAbsolutePath()
+                .normalize()
+                .relativize(path.toAbsolutePath().normalize());
         for (PathMatcher matcher : matchers) {
             if (matcher.matches(relative)) {
                 return true;

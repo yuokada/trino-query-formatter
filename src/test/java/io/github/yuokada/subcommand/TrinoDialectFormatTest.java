@@ -1,17 +1,17 @@
 package io.github.yuokada.subcommand;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests verifying that the formatter handles Trino-specific SQL dialect constructs
@@ -120,8 +120,7 @@ class TrinoDialectFormatTest {
     void testArrayContains() throws IOException {
         String sql = "SELECT * FROM t WHERE CONTAINS(tags, 'premium');";
         String result = formatSql(sql);
-        assertDoesNotThrow(() -> formatSql(sql),
-            "CONTAINS() should parse without error");
+        assertDoesNotThrow(() -> formatSql(sql), "CONTAINS() should parse without error");
     }
 
     // ---- MAP() ---------------------------------------------------------------
@@ -208,16 +207,14 @@ class TrinoDialectFormatTest {
     void testJsonExtractScalar() throws IOException {
         String sql = "SELECT JSON_EXTRACT_SCALAR(payload, '$.id') AS id FROM events;";
         String result = formatSql(sql);
-        assertTrue(result.contains("JSON_EXTRACT_SCALAR"),
-            "JSON_EXTRACT_SCALAR should appear: " + result);
+        assertTrue(result.contains("JSON_EXTRACT_SCALAR"), "JSON_EXTRACT_SCALAR should appear: " + result);
     }
 
     @Test
     void testJsonArrayContains() throws IOException {
         String sql = "SELECT * FROM t WHERE JSON_ARRAY_CONTAINS(tags, 'admin');";
         String result = formatSql(sql);
-        assertTrue(result.contains("JSON_ARRAY_CONTAINS"),
-            "JSON_ARRAY_CONTAINS should appear: " + result);
+        assertTrue(result.contains("JSON_ARRAY_CONTAINS"), "JSON_ARRAY_CONTAINS should appear: " + result);
     }
 
     // ---- Type-cast / TYPE syntax ---------------------------------------------
@@ -248,8 +245,8 @@ class TrinoDialectFormatTest {
     @Test
     void testWindowFunctionWithFrame() throws IOException {
         String sql = "SELECT id, SUM(amt) OVER ("
-            + "PARTITION BY cat ORDER BY ts ROWS BETWEEN 6 PRECEDING AND CURRENT ROW"
-            + ") AS rolling7 FROM t;";
+                + "PARTITION BY cat ORDER BY ts ROWS BETWEEN 6 PRECEDING AND CURRENT ROW"
+                + ") AS rolling7 FROM t;";
         String result = formatSql(sql);
         assertTrue(result.contains("PARTITION BY"), "PARTITION BY should appear: " + result);
         assertTrue(result.contains("ROWS BETWEEN"), "ROWS BETWEEN should appear: " + result);

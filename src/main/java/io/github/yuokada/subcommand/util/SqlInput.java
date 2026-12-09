@@ -1,13 +1,14 @@
 package io.github.yuokada.subcommand.util;
 
-import com.google.common.collect.ImmutableSet;
-import io.trino.cli.lexer.StatementSplitter;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
+import com.google.common.collect.ImmutableSet;
+import io.trino.cli.lexer.StatementSplitter;
 
 /**
  * Utility for reading SQL statements either from a file or STDIN and splitting by delimiters.
@@ -17,8 +18,7 @@ public final class SqlInput {
     /**
      * Utility class; prevent instantiation.
      */
-    private SqlInput() {
-    }
+    private SqlInput() {}
 
     /**
      * Delimiters used by the Trino StatementSplitter.
@@ -79,8 +79,7 @@ public final class SqlInput {
      * @param consumer statement consumer that can throw IOException
      * @throws IOException when file read fails or consumer throws
      */
-    public static void forEachStatementFromFile(String path, IoConsumer<String> consumer)
-        throws IOException {
+    public static void forEachStatementFromFile(String path, IoConsumer<String> consumer) throws IOException {
         String sql = readFileUtf8(path);
         StatementSplitter splitter = new StatementSplitter(sql, DELIMITERS);
         for (StatementSplitter.Statement split : splitter.getCompleteStatements()) {
@@ -95,11 +94,9 @@ public final class SqlInput {
      * @param consumer bi-consumer receiving (index, statement) that can throw IOException
      * @throws IOException when IO fails or consumer throws
      */
-    public static void forEachStatementFromStdin(IoBiConsumer<Integer, String> consumer)
-        throws IOException {
+    public static void forEachStatementFromStdin(IoBiConsumer<Integer, String> consumer) throws IOException {
         int queryCounter = 0;
-        try (BufferedReader reader = new BufferedReader(
-            new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
             StringBuilder buffer = new StringBuilder();
             String line;
             while ((line = reader.readLine()) != null) {
@@ -125,4 +122,3 @@ public final class SqlInput {
         }
     }
 }
-

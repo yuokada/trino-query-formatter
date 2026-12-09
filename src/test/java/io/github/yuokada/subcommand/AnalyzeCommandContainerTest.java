@@ -1,17 +1,13 @@
 package io.github.yuokada.subcommand;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -20,6 +16,11 @@ import org.junit.jupiter.api.io.TempDir;
 import org.testcontainers.containers.TrinoContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * End-to-end integration tests for the {@code analyze} subcommand with a real
@@ -40,8 +41,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers(disabledWithoutDocker = true)
 class AnalyzeCommandContainerTest {
 
-    private static final String TRINO_IMAGE =
-        "trinodb/trino:" + System.getProperty("trino.version", "435");
+    private static final String TRINO_IMAGE = "trinodb/trino:" + System.getProperty("trino.version", "435");
 
     @Container
     private static final TrinoContainer TRINO = new TrinoContainer(TRINO_IMAGE);
@@ -81,11 +81,10 @@ class AnalyzeCommandContainerTest {
 
         String out = this.outContent.toString(StandardCharsets.UTF_8);
         assertAll(
-            () -> assertFalse(out.contains("E002"), "Valid query should not produce E002: " + out),
-            () -> assertFalse(out.contains("E003"), "Valid query should not produce E003: " + out),
-            () -> assertFalse(out.contains("E004"), "Valid query should not produce E004: " + out),
-            () -> assertFalse(out.contains("E005"), "Valid query should not produce E005: " + out)
-        );
+                () -> assertFalse(out.contains("E002"), "Valid query should not produce E002: " + out),
+                () -> assertFalse(out.contains("E003"), "Valid query should not produce E003: " + out),
+                () -> assertFalse(out.contains("E004"), "Valid query should not produce E004: " + out),
+                () -> assertFalse(out.contains("E005"), "Valid query should not produce E005: " + out));
     }
 
     // ---- Invalid table: E002 in output -------------------------------------
@@ -105,8 +104,7 @@ class AnalyzeCommandContainerTest {
         analyze.call();
 
         String out = this.outContent.toString(StandardCharsets.UTF_8);
-        assertTrue(out.contains("E002"),
-            "TABLE_NOT_FOUND should produce E002 in output: " + out);
+        assertTrue(out.contains("E002"), "TABLE_NOT_FOUND should produce E002 in output: " + out);
     }
 
     // ---- Phase 1 ERROR: Phase 2 must not be attempted ----------------------
@@ -129,12 +127,10 @@ class AnalyzeCommandContainerTest {
         String out = this.outContent.toString(StandardCharsets.UTF_8);
         String err = this.errContent.toString(StandardCharsets.UTF_8);
 
-        assertTrue(out.contains("E001"),
-            "DELETE without WHERE should produce E001: " + out);
-        assertFalse(out.contains("E002"),
-            "Phase 2 should not run when Phase 1 has ERROR: " + out);
-        assertFalse(err.contains("[remote-validation]"),
-            "No [remote-validation] stderr when Phase 1 has ERROR: " + err);
+        assertTrue(out.contains("E001"), "DELETE without WHERE should produce E001: " + out);
+        assertFalse(out.contains("E002"), "Phase 2 should not run when Phase 1 has ERROR: " + out);
+        assertFalse(
+                err.contains("[remote-validation]"), "No [remote-validation] stderr when Phase 1 has ERROR: " + err);
     }
 
     // ---- JSON output is well-formed ----------------------------------------
@@ -155,8 +151,7 @@ class AnalyzeCommandContainerTest {
 
         String out = this.outContent.toString(StandardCharsets.UTF_8);
         ObjectMapper mapper = new ObjectMapper();
-        assertDoesNotThrow(() -> mapper.readTree(out),
-            "Output should be valid JSON: " + out);
+        assertDoesNotThrow(() -> mapper.readTree(out), "Output should be valid JSON: " + out);
     }
 
     // ---- Helper -------------------------------------------------------------

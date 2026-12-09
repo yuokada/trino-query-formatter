@@ -27,8 +27,7 @@ public final class UnifiedDiff {
     /** ANSI reset sequence. */
     private static final String ANSI_RESET = "\033[0m";
 
-    private UnifiedDiff() {
-    }
+    private UnifiedDiff() {}
 
     /**
      * Computes a unified diff between {@code original} and {@code revised} line lists.
@@ -42,12 +41,12 @@ public final class UnifiedDiff {
      * @return unified-diff string, or an empty string when there are no differences
      */
     public static String compute(
-        List<String> original,
-        List<String> revised,
-        String fromLabel,
-        String toLabel,
-        int contextLines,
-        boolean colorize) {
+            List<String> original,
+            List<String> revised,
+            String fromLabel,
+            String toLabel,
+            int contextLines,
+            boolean colorize) {
 
         List<Edit> edits = buildEdits(original, revised);
         List<int[]> ranges = buildHunkRanges(edits, contextLines);
@@ -103,9 +102,15 @@ public final class UnifiedDiff {
                 }
             }
 
-            String hunkHeader =
-                "@@ -" + originalStartLine + "," + originalLineCount
-                    + " +" + revisedStartLine + "," + revisedLineCount + " @@";
+            String hunkHeader = "@@ -"
+                    + originalStartLine
+                    + ","
+                    + originalLineCount
+                    + " +"
+                    + revisedStartLine
+                    + ","
+                    + revisedLineCount
+                    + " @@";
             if (colorize) {
                 sb.append(ANSI_CYAN).append(hunkHeader).append(ANSI_RESET).append('\n');
             } else {
@@ -157,7 +162,7 @@ public final class UnifiedDiff {
                     continue;
                 }
             }
-            ranges.add(new int[]{startHunkIndex, endHunkIndex});
+            ranges.add(new int[] {startHunkIndex, endHunkIndex});
         }
         return ranges;
     }
@@ -188,14 +193,15 @@ public final class UnifiedDiff {
         int originalIndex = originalSize;
         int revisedIndex = revisedSize;
         while (originalIndex > 0 || revisedIndex > 0) {
-            if (originalIndex > 0 && revisedIndex > 0
-                && a.get(originalIndex - 1).equals(b.get(revisedIndex - 1))) {
+            if (originalIndex > 0
+                    && revisedIndex > 0
+                    && a.get(originalIndex - 1).equals(b.get(revisedIndex - 1))) {
                 result.add(new Edit(0, a.get(originalIndex - 1)));
                 originalIndex--;
                 revisedIndex--;
             } else if (revisedIndex > 0
-                && (originalIndex == 0
-                    || dp[originalIndex][revisedIndex - 1] >= dp[originalIndex - 1][revisedIndex])) {
+                    && (originalIndex == 0
+                            || dp[originalIndex][revisedIndex - 1] >= dp[originalIndex - 1][revisedIndex])) {
                 result.add(new Edit(1, b.get(revisedIndex - 1)));
                 revisedIndex--;
             } else {

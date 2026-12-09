@@ -1,14 +1,15 @@
 package io.github.yuokada.core;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
 /**
  * Loads a YAML UDF catalog file and provides a map of function definitions.
@@ -27,8 +28,7 @@ import java.util.Map;
  */
 public final class UdfCatalog {
 
-    private UdfCatalog() {
-    }
+    private UdfCatalog() {}
 
     /**
      * Shared YAML-capable mapper; instantiated once to avoid per-call allocation overhead.

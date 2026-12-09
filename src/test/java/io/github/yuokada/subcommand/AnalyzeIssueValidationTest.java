@@ -1,8 +1,5 @@
 package io.github.yuokada.subcommand;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -10,10 +7,14 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AnalyzeIssueValidationTest {
 
@@ -43,8 +44,7 @@ class AnalyzeIssueValidationTest {
         analyze.setDetails("basic");
 
         assertEquals(0, analyze.call());
-        assertTrue(errContent.toString(StandardCharsets.UTF_8)
-            .contains("--details basic suppresses extended fields"));
+        assertTrue(errContent.toString(StandardCharsets.UTF_8).contains("--details basic suppresses extended fields"));
     }
 
     @Test
@@ -59,8 +59,9 @@ class AnalyzeIssueValidationTest {
         analyze.setUdfCatalogPath(udfFile.toString());
 
         assertEquals(0, analyze.call());
-        assertTrue(errContent.toString(StandardCharsets.UTF_8)
-            .contains("--udf-catalog implies function existence checking"));
+        assertTrue(errContent
+                .toString(StandardCharsets.UTF_8)
+                .contains("--udf-catalog implies function existence checking"));
     }
 
     @Test
@@ -78,8 +79,9 @@ class AnalyzeIssueValidationTest {
         analyze.setServerOptions(options);
 
         assertEquals(0, analyze.call());
-        assertTrue(errContent.toString(StandardCharsets.UTF_8)
-            .contains("remote findings are only shown in --details full mode"));
+        assertTrue(errContent
+                .toString(StandardCharsets.UTF_8)
+                .contains("remote findings are only shown in --details full mode"));
     }
 
     @Test
@@ -101,8 +103,7 @@ class AnalyzeIssueValidationTest {
         analyze.setUdfCatalogPath(tempDir.resolve("missing.yml").toString());
 
         assertEquals(2, analyze.call());
-        assertTrue(errContent.toString(StandardCharsets.UTF_8)
-            .contains("UDF catalog file not found"));
+        assertTrue(errContent.toString(StandardCharsets.UTF_8).contains("UDF catalog file not found"));
     }
 
     @Test
@@ -115,7 +116,6 @@ class AnalyzeIssueValidationTest {
         analyze.setSqlFile(sqlFile.toString());
 
         assertEquals(2, analyze.call());
-        assertTrue(errContent.toString(StandardCharsets.UTF_8)
-            .contains("provide either <file> or stdin, not both"));
+        assertTrue(errContent.toString(StandardCharsets.UTF_8).contains("provide either <file> or stdin, not both"));
     }
 }

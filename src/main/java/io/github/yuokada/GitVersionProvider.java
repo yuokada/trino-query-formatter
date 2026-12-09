@@ -9,8 +9,6 @@ public class GitVersionProvider implements IVersionProvider {
 
     @Override
     public String[] getVersion() throws Exception {
-        return new String[] {
-            String.format("trino-query-formatter %s", VersionMetadata.applicationVersion())
-        };
+        return new String[] {String.format("trino-query-formatter %s", VersionMetadata.applicationVersion())};
     }
 }
