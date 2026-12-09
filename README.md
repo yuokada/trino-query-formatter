@@ -37,7 +37,8 @@ format [options] [<file>]
 | Argument / Option | Default | Description |
 |---|---|---|
 | `<file>` | stdin | SQL file to format. Use `-` to read from stdin explicitly. |
-| `--dir <path>` | — | Recursively process all `*.sql` files under this directory. |
+| `--dialect <trino\|hive>` | `trino` | Select the SQL dialect explicitly. |
+| `--dir <path>` | — | Recursively process `*.sql` files (and `*.hql` in Hive mode). |
 | `--exclude <glob>` | — | Exclude glob for `--dir` mode. Repeatable. |
 | `--summary` | false | Print compact file-count summary at the end of `--dir` mode. |
 | `-o, --output <path>` | stdout | Write formatted output to this file instead of stdout. |
@@ -48,6 +49,14 @@ format [options] [<file>]
 | `--max-line-length <n>` | `0` | Warn to stderr when a formatted line exceeds this length. `0` = unlimited. |
 
 `--dir` mode is intended for CI and currently requires either `--check` or `--diff`.
+
+### HiveQL
+
+Use `format --dialect hive query.hql` for HiveQL queries. This formatter
+supports the SELECT, JOIN, and CTE subset accepted by Calcite when the writer
+can preserve the structure and original tokens. Hive-specific DDL and INSERT
+statements are outside this mode's supported subset. HiveQL scripts use
+semicolons and may omit the final semicolon on input.
 
 ### Before / After example
 
