@@ -1,10 +1,10 @@
 package io.github.yuokada.core;
 
+import org.junit.jupiter.api.Test;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.Test;
 
 class CommentPreservingFormatterTest {
 
@@ -56,10 +56,10 @@ class CommentPreservingFormatterTest {
         assertTrue(result.contains("-- my comment"), "Trailing comment should be re-inserted");
         // Comment should appear on the SELECT line
         String selectLine = result.lines()
-            .filter(l -> l.trim().startsWith("SELECT"))
-            .findFirst().orElse("");
-        assertTrue(selectLine.contains("-- my comment"),
-            "Trailing comment should be on SELECT line, got: " + result);
+                .filter(l -> l.trim().startsWith("SELECT"))
+                .findFirst()
+                .orElse("");
+        assertTrue(selectLine.contains("-- my comment"), "Trailing comment should be on SELECT line, got: " + result);
     }
 
     @Test
@@ -76,8 +76,7 @@ class CommentPreservingFormatterTest {
         String original = "SELECT /*+ BROADCAST(t2) */ id FROM foo";
         String formatted = "SELECT\n  id\nFROM\n  foo";
         String result = CommentPreservingFormatter.reinsert(formatted, original);
-        assertTrue(result.contains("/*+ BROADCAST(t2) */"),
-            "Inline block comment should be preserved");
+        assertTrue(result.contains("/*+ BROADCAST(t2) */"), "Inline block comment should be preserved");
     }
 
     @Test
@@ -85,8 +84,7 @@ class CommentPreservingFormatterTest {
         String original = "SELECT id,\n/* block */\nname FROM foo";
         String formatted = "SELECT\n  id,\n  name\nFROM\n  foo";
         String result = CommentPreservingFormatter.reinsert(formatted, original);
-        assertTrue(result.contains("/* block */"),
-            "Standalone block comment should be preserved");
+        assertTrue(result.contains("/* block */"), "Standalone block comment should be preserved");
     }
 
     @Test
@@ -112,11 +110,10 @@ class CommentPreservingFormatterTest {
     @Test
     void testReinsert_multipleJoinsWithComments() {
         // Multiple JOINs each with a trailing comment
-        String original =
-            "SELECT t1.id, t2.name, t3.val\n"
-            + "FROM t1\n"
-            + "JOIN t2 ON t1.id = t2.id -- join t2\n"
-            + "LEFT JOIN t3 ON t1.id = t3.id -- join t3\n";
+        String original = "SELECT t1.id, t2.name, t3.val\n"
+                + "FROM t1\n"
+                + "JOIN t2 ON t1.id = t2.id -- join t2\n"
+                + "LEFT JOIN t3 ON t1.id = t3.id -- join t3\n";
         String result = formatWithComments(original);
         assertTrue(result.contains("-- join t2"), "First JOIN comment should be preserved");
         assertTrue(result.contains("-- join t3"), "Second JOIN comment should be preserved");
@@ -127,7 +124,8 @@ class CommentPreservingFormatterTest {
     @Test
     void testReinsert_windowFunctionWithHint() {
         // Inline block comment (query hint) before a window function expression
-        String original = "SELECT /*+ BROADCAST(t2) */ id, ROW_NUMBER() OVER (PARTITION BY grp ORDER BY id) AS rn FROM t";
+        String original =
+                "SELECT /*+ BROADCAST(t2) */ id, ROW_NUMBER() OVER (PARTITION BY grp ORDER BY id) AS rn FROM t";
         String result = formatWithComments(original);
         assertTrue(result.contains("/*+ BROADCAST(t2) */"), "Window hint comment should be preserved");
         assertTrue(result.contains("ROW_NUMBER"), "Window function should be present");
@@ -137,10 +135,7 @@ class CommentPreservingFormatterTest {
     @Test
     void testReinsert_unionWithLeadingBlockComment() {
         // UNION query where first branch has a leading comment
-        String original =
-            "/* first */ SELECT id FROM a\n"
-            + "UNION ALL\n"
-            + "SELECT id FROM b";
+        String original = "/* first */ SELECT id FROM a\n" + "UNION ALL\n" + "SELECT id FROM b";
         String result = formatWithComments(original);
         assertTrue(result.contains("/* first */"), "Leading block comment should be preserved");
         assertTrue(result.contains("UNION ALL"), "UNION ALL should be present");

@@ -1,5 +1,3 @@
 package io.github.yuokada.subcommand;
 
-class SubCommandUtilTest {
-
-}
+class SubCommandUtilTest {}

@@ -1,8 +1,5 @@
 package io.github.yuokada.subcommand;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.fail;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -12,10 +9,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.stream.Stream;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Golden (snapshot) tests for the format subcommand.
@@ -57,14 +58,13 @@ class GoldenFormatTest {
      */
     static Stream<String> sqlFileNames() {
         return Stream.of(
-            "query1.sql",
-            "query2.sql",
-            "query4.sql",
-            "sample.sql",
-            "case_expressions.sql",
-            "complex_joins.sql",
-            "subqueries.sql"
-        );
+                "query1.sql",
+                "query2.sql",
+                "query4.sql",
+                "sample.sql",
+                "case_expressions.sql",
+                "complex_joins.sql",
+                "subqueries.sql");
     }
 
     @ParameterizedTest(name = "{0}")
@@ -74,8 +74,7 @@ class GoldenFormatTest {
         URL inputUrl = getClass().getClassLoader().getResource("queries/" + sqlFileName);
         if (inputUrl == null) {
             // File not on classpath (e.g., sample.sql has no delimiter, skip gracefully)
-            originalOut.println("[GoldenFormatTest] Skipping " + sqlFileName
-                + " — not found on classpath");
+            originalOut.println("[GoldenFormatTest] Skipping " + sqlFileName + " — not found on classpath");
             return;
         }
 
@@ -90,8 +89,7 @@ class GoldenFormatTest {
 
         if (actual.isEmpty()) {
             // No complete statements (e.g., sample.sql has no semicolon delimiter)
-            originalOut.println("[GoldenFormatTest] Skipping " + sqlFileName
-                + " — no complete statements");
+            originalOut.println("[GoldenFormatTest] Skipping " + sqlFileName + " — no complete statements");
             return;
         }
 
@@ -108,8 +106,7 @@ class GoldenFormatTest {
                 originalOut.println("[GoldenFormatTest] Generated golden file: " + expectedPath);
                 return;
             }
-            fail("Golden file missing: " + expectedPath
-                + ". Re-run with UPDATE_GOLDEN=true to generate it.");
+            fail("Golden file missing: " + expectedPath + ". Re-run with UPDATE_GOLDEN=true to generate it.");
         }
 
         if (updateGolden) {
@@ -119,8 +116,7 @@ class GoldenFormatTest {
         }
 
         String expected = Files.readString(expectedPath, StandardCharsets.UTF_8);
-        assertEquals(expected, actual,
-            "Formatter output for " + sqlFileName + " differs from golden file");
+        assertEquals(expected, actual, "Formatter output for " + sqlFileName + " differs from golden file");
     }
 
     /**

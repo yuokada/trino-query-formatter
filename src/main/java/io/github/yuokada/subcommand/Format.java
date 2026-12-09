@@ -1,22 +1,5 @@
 package io.github.yuokada.subcommand;
 
-import static com.google.common.base.Preconditions.checkState;
-import static io.trino.sql.SqlFormatter.formatSql;
-
-import io.github.yuokada.EntryCommand;
-import io.github.yuokada.config.ConfigException;
-import io.github.yuokada.config.FormatConfig;
-import io.github.yuokada.config.LoadedProjectConfig;
-import io.github.yuokada.core.CommentPreservingFormatter;
-import io.github.yuokada.core.ExitCodes;
-import io.github.yuokada.core.KeywordCaseTransformer;
-import io.github.yuokada.core.UnifiedDiff;
-import io.github.yuokada.core.KeywordCaseTransformer.KeywordCase;
-import io.github.yuokada.subcommand.output.OutputEmitter;
-import io.github.yuokada.subcommand.util.SqlFileCollector;
-import io.github.yuokada.subcommand.util.SqlInput;
-import io.trino.sql.parser.SqlParser;
-import io.trino.sql.tree.Statement;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -31,11 +14,30 @@ import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+
 import picocli.CommandLine;
+import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.ParentCommand;
 import picocli.CommandLine.Spec;
-import picocli.CommandLine.Model.CommandSpec;
+import io.trino.sql.parser.SqlParser;
+import io.trino.sql.tree.Statement;
+
+import io.github.yuokada.EntryCommand;
+import io.github.yuokada.config.ConfigException;
+import io.github.yuokada.config.FormatConfig;
+import io.github.yuokada.config.LoadedProjectConfig;
+import io.github.yuokada.core.CommentPreservingFormatter;
+import io.github.yuokada.core.ExitCodes;
+import io.github.yuokada.core.KeywordCaseTransformer;
+import io.github.yuokada.core.KeywordCaseTransformer.KeywordCase;
+import io.github.yuokada.core.UnifiedDiff;
+import io.github.yuokada.subcommand.output.OutputEmitter;
+import io.github.yuokada.subcommand.util.SqlFileCollector;
+import io.github.yuokada.subcommand.util.SqlInput;
+
+import static com.google.common.base.Preconditions.checkState;
+import static io.trino.sql.SqlFormatter.formatSql;
 
 /**
  * Subcommand that formats one or more SQL statements.
@@ -66,67 +68,76 @@ public class Format implements Callable<Integer> {
     /**
      * Input file path. Use {@code -} to read from stdin.
      */
-    @Parameters(paramLabel = "<file>", defaultValue = "",
-        description = "A query file. Use '-' for stdin.")
+    @Parameters(paramLabel = "<file>", defaultValue = "", description = "A query file. Use '-' for stdin.")
     private String sqlFile = "";
 
     /**
      * Directory containing SQL files to process recursively.
      */
-    @CommandLine.Option(names = {"--dir"},
-        description = "Process every *.sql file recursively under this directory.")
+    @CommandLine.Option(
+            names = {"--dir"},
+            description = "Process every *.sql file recursively under this directory.")
     private String dirPath;
 
     /**
      * Glob exclude patterns for directory mode. Repeatable.
      */
-    @CommandLine.Option(names = {"--exclude"},
-        description = "Exclude glob pattern for --dir mode. Repeatable.")
+    @CommandLine.Option(
+            names = {"--exclude"},
+            description = "Exclude glob pattern for --dir mode. Repeatable.")
     private List<String> excludePatterns = new ArrayList<>();
 
     /**
      * Print compact summary at the end of directory runs.
      */
-    @CommandLine.Option(names = {"--summary"},
-        description = "Print a compact summary in --dir mode.")
+    @CommandLine.Option(
+            names = {"--summary"},
+            description = "Print a compact summary in --dir mode.")
     private boolean summary;
 
     /**
      * Output file path. When null or empty, writes to stdout.
      */
-    @CommandLine.Option(names = {"-o", "--output"},
-        description = "Write output to this file instead of stdout.")
+    @CommandLine.Option(
+            names = {"-o", "--output"},
+            description = "Write output to this file instead of stdout.")
     private String outputPath;
 
     /**
      * When true, check if input is already formatted without writing output.
      * Exits with {@link ExitCodes#WARNING} if any statement would be reformatted.
      */
-    @CommandLine.Option(names = {"--check"},
-        description = "Check if input is already formatted; exit 1 if not.")
+    @CommandLine.Option(
+            names = {"--check"},
+            description = "Check if input is already formatted; exit 1 if not.")
     private boolean check;
 
     /**
      * When true, print a colored unified diff of what would change without writing output.
      * Exits with {@link ExitCodes#WARNING} when differences are found.
      */
-    @CommandLine.Option(names = {"--diff"},
-        description = "Show unified diff of formatting changes; exit 1 if not already formatted.")
+    @CommandLine.Option(
+            names = {"--diff"},
+            description = "Show unified diff of formatting changes; exit 1 if not already formatted.")
     private boolean diff;
 
     /**
      * SQL keyword case mode. One of {@code upper} (default), {@code lower}, or {@code keep}.
      */
-    @CommandLine.Option(names = {"--keyword-case"}, defaultValue = "upper",
-        description = "SQL keyword case: upper (default), lower, or keep.")
+    @CommandLine.Option(
+            names = {"--keyword-case"},
+            defaultValue = "upper",
+            description = "SQL keyword case: upper (default), lower, or keep.")
     private String keywordCase = "upper";
 
     /**
      * Number of spaces per indentation level.
      * Trino's formatter uses 2 by default; this option rescales the output.
      */
-    @CommandLine.Option(names = {"--indent-size"}, defaultValue = "2",
-        description = "Spaces per indentation level (default: 2).")
+    @CommandLine.Option(
+            names = {"--indent-size"},
+            defaultValue = "2",
+            description = "Spaces per indentation level (default: 2).")
     private int indentSize = 2;
 
     /**
@@ -134,8 +145,10 @@ public class Format implements Callable<Integer> {
      * When {@code > 0}, lines exceeding this length are reported to stderr.
      * The formatted output is not truncated.
      */
-    @CommandLine.Option(names = {"--max-line-length"}, defaultValue = "0",
-        description = "Warn when formatted lines exceed this length. 0 = unlimited.")
+    @CommandLine.Option(
+            names = {"--max-line-length"},
+            defaultValue = "0",
+            description = "Warn when formatted lines exceed this length. 0 = unlimited.")
     private int maxLineLength;
 
     /**
@@ -352,8 +365,9 @@ public class Format implements Callable<Integer> {
         return ExitCodes.WARNING;
     }
 
-    private void processDirectoryFiles(Path baseDir, List<Path> files, KeywordCase kc,
-        Consumer<DirectoryFormatResult> consumer) throws IOException {
+    private void processDirectoryFiles(
+            Path baseDir, List<Path> files, KeywordCase kc, Consumer<DirectoryFormatResult> consumer)
+            throws IOException {
         int parallelism = directoryParallelism(files.size());
         if (parallelism <= 1) {
             for (Path file : files) {
@@ -392,22 +406,26 @@ public class Format implements Callable<Integer> {
         try {
             if (this.diff) {
                 String diffOutput = diffFormatted(file.toString(), kc);
-                String output = "===== " + relative + " =====" + System.lineSeparator()
-                    + (diffOutput == null ? "" : diffOutput);
+                String output = "===== "
+                        + relative
+                        + " ====="
+                        + System.lineSeparator()
+                        + (diffOutput == null ? "" : diffOutput);
                 int exitCode = diffOutput == null ? ExitCodes.OK : ExitCodes.WARNING;
                 return new DirectoryFormatResult(exitCode, output, "");
             }
             int exitCode = checkFormatted(file.toString(), kc);
             String err = exitCode == ExitCodes.WARNING && !isQuiet()
-                ? "Would reformat: " + relative + System.lineSeparator()
-                : "";
+                    ? "Would reformat: " + relative + System.lineSeparator()
+                    : "";
             return new DirectoryFormatResult(exitCode, "", err);
         } catch (Exception e) {
-            String message = e.getMessage() != null ? e.getMessage()
-                : e.getClass().getSimpleName();
-            return new DirectoryFormatResult(ExitCodes.ERROR, "",
-                "Error: failed to process " + relative + ": " + message
-                    + System.lineSeparator());
+            String message =
+                    e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            return new DirectoryFormatResult(
+                    ExitCodes.ERROR,
+                    "",
+                    "Error: failed to process " + relative + ": " + message + System.lineSeparator());
         }
     }
 
@@ -428,12 +446,12 @@ public class Format implements Callable<Integer> {
         }
         boolean colorize = System.console() != null;
         return UnifiedDiff.compute(
-            Arrays.asList(original.split("\n", -1)),
-            Arrays.asList(formattedStr.split("\n", -1)),
-            path,
-            path,
-            3,
-            colorize);
+                Arrays.asList(original.split("\n", -1)),
+                Arrays.asList(formattedStr.split("\n", -1)),
+                path,
+                path,
+                3,
+                colorize);
     }
 
     private String formattedFile(String path, KeywordCase kc) throws IOException {
@@ -476,8 +494,7 @@ public class Format implements Callable<Integer> {
         Statement statement = SQL_PARSER.createStatement(cleanSql);
         String formattedSql = formatSql(statement);
         checkState(
-            statement.equals(SQL_PARSER.createStatement(formattedSql)),
-            "Formatted SQL is different than original");
+                statement.equals(SQL_PARSER.createStatement(formattedSql)), "Formatted SQL is different than original");
         String cased = KeywordCaseTransformer.transform(formattedSql, sql, kc);
         String withComments = CommentPreservingFormatter.reinsert(cased, sql);
         return applyIndentSize(withComments, this.indentSize);
@@ -533,8 +550,8 @@ public class Format implements Callable<Integer> {
             int len = lines[i].length();
             if (len > this.maxLineLength) {
                 System.err.printf(
-                    "Warning: line %d exceeds max-line-length %d (%d chars): %s%n",
-                    i + 1, this.maxLineLength, len, sourceName);
+                        "Warning: line %d exceeds max-line-length %d (%d chars): %s%n",
+                        i + 1, this.maxLineLength, len, sourceName);
             }
         }
     }
@@ -562,8 +579,8 @@ public class Format implements Callable<Integer> {
             return fileCount;
         }
         int processors = this.directoryParallelismOverride == null
-            ? Runtime.getRuntime().availableProcessors()
-            : this.directoryParallelismOverride;
+                ? Runtime.getRuntime().availableProcessors()
+                : this.directoryParallelismOverride;
         return Math.min(fileCount, Math.max(1, processors));
     }
 
@@ -576,13 +593,15 @@ public class Format implements Callable<Integer> {
         // is socket-backed). Run the check in a daemon thread with a short timeout to
         // keep this non-blocking in all contexts.
         AtomicBoolean hasData = new AtomicBoolean(false);
-        Thread checker = new Thread(() -> {
-            try {
-                hasData.set(in.available() > 0);
-            } catch (IOException ignored) {
-                // leave as false
-            }
-        }, "stdin-checker");
+        Thread checker = new Thread(
+                () -> {
+                    try {
+                        hasData.set(in.available() > 0);
+                    } catch (IOException ignored) {
+                        // leave as false
+                    }
+                },
+                "stdin-checker");
         checker.setDaemon(true);
         checker.start();
         try {
@@ -615,9 +634,9 @@ public class Format implements Callable<Integer> {
 
     private boolean isOptionMatched(String name) {
         return this.spec != null
-            && this.spec.commandLine() != null
-            && this.spec.commandLine().getParseResult() != null
-            && this.spec.commandLine().getParseResult().hasMatchedOption(name);
+                && this.spec.commandLine() != null
+                && this.spec.commandLine().getParseResult() != null
+                && this.spec.commandLine().getParseResult().hasMatchedOption(name);
     }
 
     // Package-private setters to support testing without reflection.
@@ -666,6 +685,5 @@ public class Format implements Callable<Integer> {
         this.directoryParallelismOverride = value;
     }
 
-    private record DirectoryFormatResult(int exitCode, String stdout, String stderr) {
-    }
+    private record DirectoryFormatResult(int exitCode, String stdout, String stderr) {}
 }

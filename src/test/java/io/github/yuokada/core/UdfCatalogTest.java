@@ -1,17 +1,18 @@
 package io.github.yuokada.core;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Map;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Tests for {@link UdfCatalog} YAML loading and {@link UdfDefinition} arity logic.
@@ -50,8 +51,7 @@ class UdfCatalogTest {
     @Test
     void testLoad_minAndMaxArgs(@TempDir Path tempDir) throws IOException {
         Path yaml = tempDir.resolve("udfs.yaml");
-        Files.writeString(yaml,
-            "functions:\n  - name: bounded_fn\n    minArgs: 2\n    maxArgs: 4\n");
+        Files.writeString(yaml, "functions:\n  - name: bounded_fn\n    minArgs: 2\n    maxArgs: 4\n");
 
         Map<String, UdfDefinition> catalog = UdfCatalog.load(yaml);
 
@@ -64,8 +64,7 @@ class UdfCatalogTest {
     @Test
     void testLoad_noArityConstraint(@TempDir Path tempDir) throws IOException {
         Path yaml = tempDir.resolve("udfs.yaml");
-        Files.writeString(yaml,
-            "functions:\n  - name: unconstrained_fn\n    description: \"known UDF\"\n");
+        Files.writeString(yaml, "functions:\n  - name: unconstrained_fn\n    description: \"known UDF\"\n");
 
         Map<String, UdfDefinition> catalog = UdfCatalog.load(yaml);
 
@@ -81,20 +80,19 @@ class UdfCatalogTest {
 
         Map<String, UdfDefinition> catalog = UdfCatalog.load(yaml);
 
-        assertTrue(catalog.containsKey("my_etl_transform"),
-            "Key must be lowercased");
-        assertFalse(catalog.containsKey("My_ETL_Transform"),
-            "Original-case key must not be present");
+        assertTrue(catalog.containsKey("my_etl_transform"), "Key must be lowercased");
+        assertFalse(catalog.containsKey("My_ETL_Transform"), "Original-case key must not be present");
     }
 
     @Test
     void testLoad_multipleEntries(@TempDir Path tempDir) throws IOException {
         Path yaml = tempDir.resolve("udfs.yaml");
-        Files.writeString(yaml,
-            "functions:\n"
-                + "  - name: fn_a\n    arity: 1\n"
-                + "  - name: fn_b\n    minArgs: 2\n"
-                + "  - name: fn_c\n    description: \"no arity\"\n");
+        Files.writeString(
+                yaml,
+                "functions:\n"
+                        + "  - name: fn_a\n    arity: 1\n"
+                        + "  - name: fn_b\n    minArgs: 2\n"
+                        + "  - name: fn_c\n    description: \"no arity\"\n");
 
         Map<String, UdfDefinition> catalog = UdfCatalog.load(yaml);
 
@@ -107,11 +105,8 @@ class UdfCatalogTest {
     @Test
     void testLoad_yamlComment(@TempDir Path tempDir) throws IOException {
         Path yaml = tempDir.resolve("udfs.yaml");
-        Files.writeString(yaml,
-            "# Project UDFs\n"
-                + "functions:\n"
-                + "  - name: my_fn  # inline comment\n"
-                + "    arity: 3\n");
+        Files.writeString(
+                yaml, "# Project UDFs\n" + "functions:\n" + "  - name: my_fn  # inline comment\n" + "    arity: 3\n");
 
         Map<String, UdfDefinition> catalog = UdfCatalog.load(yaml);
         assertEquals(1, catalog.size());

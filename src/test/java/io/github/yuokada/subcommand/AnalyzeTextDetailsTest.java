@@ -1,16 +1,17 @@
 package io.github.yuokada.subcommand;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for --details full in text output mode.
@@ -99,7 +100,7 @@ class AnalyzeTextDetailsTest {
 
         String out = outContent.toString();
         // No SELECT * and no DELETE without WHERE — no lint findings
-        assertTrue(!out.contains("Lint:") || !out.contains("W001"),
-            "No W001 finding should appear for SELECT id: " + out);
+        assertTrue(
+                !out.contains("Lint:") || !out.contains("W001"), "No W001 finding should appear for SELECT id: " + out);
     }
 }

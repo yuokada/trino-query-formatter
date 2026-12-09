@@ -1,12 +1,5 @@
 package io.github.yuokada.core;
 
-import io.github.yuokada.subcommand.TrinoConnectionOptions;
-import io.trino.client.ClientSession;
-import io.trino.client.ErrorLocation;
-import io.trino.client.OkHttpUtil;
-import io.trino.client.QueryError;
-import io.trino.client.StatementClient;
-import io.trino.client.StatementClientFactory;
 import java.io.Closeable;
 import java.net.URI;
 import java.time.ZoneId;
@@ -15,7 +8,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+
+import io.trino.client.ClientSession;
+import io.trino.client.ErrorLocation;
+import io.trino.client.OkHttpUtil;
+import io.trino.client.QueryError;
+import io.trino.client.StatementClient;
+import io.trino.client.StatementClientFactory;
+
 import okhttp3.OkHttpClient;
+
+import io.github.yuokada.subcommand.TrinoConnectionOptions;
 
 /**
  * Wraps {@code io.trino:trino-client} to execute
@@ -51,8 +54,7 @@ public final class TrinoExplainClient implements Closeable {
      * @return a configured client ready to execute validate requests
      * @throws IllegalArgumentException if the server address produces an invalid URI
      */
-    public static TrinoExplainClient create(
-            TrinoConnectionOptions opts, String catalog, String schema) {
+    public static TrinoExplainClient create(TrinoConnectionOptions opts, String catalog, String schema) {
         OkHttpClient.Builder builder = new OkHttpClient.Builder();
 
         // Authentication
@@ -73,7 +75,7 @@ public final class TrinoExplainClient implements Closeable {
                 // Both --server-ssl and --server-ssl-trust-all supplied:
                 // trust-all takes precedence and disables certificate verification.
                 System.err.println("[remote-validation] WARNING: --server-ssl-trust-all disables "
-                    + "certificate verification; --server-ssl is redundant when trust-all is set.");
+                        + "certificate verification; --server-ssl is redundant when trust-all is set.");
             }
             OkHttpUtil.setupInsecureSsl(builder);
         }
@@ -82,7 +84,7 @@ public final class TrinoExplainClient implements Closeable {
         // --server-ssl or --server-ssl-trust-all must be set to protect credentials.
         if (hasAuth && !opts.isSsl() && !opts.isSslTrustAll()) {
             System.err.println("[remote-validation] WARNING: authentication credentials are being "
-                + "sent over plain HTTP. Use --server-ssl to enable TLS.");
+                    + "sent over plain HTTP. Use --server-ssl to enable TLS.");
         }
 
         // Timeout
@@ -100,18 +102,17 @@ public final class TrinoExplainClient implements Closeable {
         try {
             serverUri = URI.create(scheme + "://" + server);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(
-                "Invalid Trino server URI: " + scheme + "://" + server, e);
+            throw new IllegalArgumentException("Invalid Trino server URI: " + scheme + "://" + server, e);
         }
 
         ClientSession clientSession = ClientSession.builder()
-            .server(serverUri)
-            .user(Optional.ofNullable(opts.getUser()))
-            .catalog(catalog)
-            .schema(schema)
-            .timeZone(ZoneId.systemDefault())
-            .locale(Locale.getDefault())
-            .build();
+                .server(serverUri)
+                .user(Optional.ofNullable(opts.getUser()))
+                .catalog(catalog)
+                .schema(schema)
+                .timeZone(ZoneId.systemDefault())
+                .locale(Locale.getDefault())
+                .build();
 
         return new TrinoExplainClient(httpClient, clientSession);
     }
@@ -158,16 +159,14 @@ public final class TrinoExplainClient implements Closeable {
                 }
                 String errorType = err.getErrorType();
                 if ("INTERNAL_ERROR".equals(errorType)) {
-                    System.err.println(
-                        "[remote-validation] Server internal error: " + err.getMessage());
+                    System.err.println("[remote-validation] Server internal error: " + err.getMessage());
                     return RemoteValidationResult.skipped();
                 }
                 return RemoteValidationResult.failed(toFindings(err));
             }
 
             // Unexpected state
-            System.err.println(
-                "[remote-validation] Unexpected client state after EXPLAIN (TYPE VALIDATE)");
+            System.err.println("[remote-validation] Unexpected client state after EXPLAIN (TYPE VALIDATE)");
             return RemoteValidationResult.skipped();
 
         } catch (Exception e) {

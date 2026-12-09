@@ -1,16 +1,17 @@
 package io.github.yuokada.core;
 
-import com.google.common.collect.ImmutableSet;
-import io.trino.cli.lexer.DelimiterLexer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+
+import com.google.common.collect.ImmutableSet;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.TokenSource;
+import io.trino.cli.lexer.DelimiterLexer;
 
 /**
  * Utility class for applying keyword case transformations to formatted SQL.
@@ -49,8 +50,9 @@ public final class KeywordCaseTransformer {
                 case "upper" -> UPPER;
                 case "lower" -> LOWER;
                 case "keep" -> KEEP;
-                default -> throw new IllegalArgumentException(
-                    "Invalid --keyword-case value: '" + value + "'. Use upper, lower, or keep.");
+                default ->
+                    throw new IllegalArgumentException(
+                            "Invalid --keyword-case value: '" + value + "'. Use upper, lower, or keep.");
             };
         }
     }
@@ -61,60 +63,179 @@ public final class KeywordCaseTransformer {
      * excluded because they are identifiers in the AST and are case-preserved by Trino.
      */
     private static final Set<String> SQL_KEYWORDS = ImmutableSet.of(
-        // Query structure
-        "SELECT", "FROM", "WHERE", "GROUP", "BY", "ORDER", "HAVING",
-        "LIMIT", "OFFSET", "FETCH", "NEXT", "ONLY", "TIES",
-        // Joins
-        "JOIN", "INNER", "LEFT", "RIGHT", "FULL", "OUTER", "CROSS",
-        "NATURAL", "ON", "USING", "LATERAL",
-        // Logical operators
-        "AND", "OR", "NOT", "IN", "IS", "NULL", "LIKE", "BETWEEN", "ESCAPE",
-        // Set operations
-        "UNION", "INTERSECT", "EXCEPT", "ALL", "DISTINCT",
-        // Aliases
-        "AS",
-        // CTEs
-        "WITH", "RECURSIVE",
-        // Sorting
-        "ASC", "DESC", "NULLS", "FIRST", "LAST",
-        // Conditionals
-        "CASE", "WHEN", "THEN", "ELSE", "END",
-        // DML
-        "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE", "MERGE", "MATCHED",
-        // DDL
-        "CREATE", "TABLE", "DROP", "ALTER", "ADD", "COLUMN",
-        "VIEW", "SCHEMA", "IF", "EXISTS", "RENAME", "TO", "COMMENT",
-        "PROPERTIES", "TRUNCATE",
-        // Data types
-        "BOOLEAN", "TINYINT", "SMALLINT", "INTEGER", "INT", "BIGINT",
-        "REAL", "DOUBLE", "FLOAT", "DECIMAL", "NUMERIC",
-        "VARCHAR", "CHAR", "VARBINARY", "DATE", "TIME", "TIMESTAMP", "INTERVAL",
-        "ARRAY", "MAP", "ROW", "JSON",
-        // Cast / type conversion
-        "CAST", "TRY",
-        // Literals
-        "TRUE", "FALSE",
-        // Window functions
-        "OVER", "PARTITION", "ROWS", "RANGE", "GROUPS",
-        "PRECEDING", "FOLLOWING", "CURRENT", "ROW", "UNBOUNDED", "FILTER",
-        // Grouping extensions
-        "GROUPING", "SETS", "ROLLUP", "CUBE",
-        // Subqueries
-        "EXISTS", "ANY", "SOME",
-        // String / type keywords
-        "TRIM", "LEADING", "TRAILING", "BOTH",
-        // Date/time parts
-        "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", "SECOND",
-        // Timezone
-        "AT", "ZONE",
-        // Other Trino keywords
-        "TABLESAMPLE", "BERNOULLI", "SYSTEM", "UNNEST", "ORDINALITY",
-        "SHOW", "DESCRIBE", "EXPLAIN", "ANALYZE",
-        "CALL", "GRANT", "REVOKE",
-        "COMMIT", "ROLLBACK", "START", "TRANSACTION",
-        "PREPARE", "EXECUTE", "DEALLOCATE",
-        "RETURNS", "RETURN", "FUNCTION", "LANGUAGE"
-    );
+            // Query structure
+            "SELECT",
+            "FROM",
+            "WHERE",
+            "GROUP",
+            "BY",
+            "ORDER",
+            "HAVING",
+            "LIMIT",
+            "OFFSET",
+            "FETCH",
+            "NEXT",
+            "ONLY",
+            "TIES",
+            // Joins
+            "JOIN",
+            "INNER",
+            "LEFT",
+            "RIGHT",
+            "FULL",
+            "OUTER",
+            "CROSS",
+            "NATURAL",
+            "ON",
+            "USING",
+            "LATERAL",
+            // Logical operators
+            "AND",
+            "OR",
+            "NOT",
+            "IN",
+            "IS",
+            "NULL",
+            "LIKE",
+            "BETWEEN",
+            "ESCAPE",
+            // Set operations
+            "UNION",
+            "INTERSECT",
+            "EXCEPT",
+            "ALL",
+            "DISTINCT",
+            // Aliases
+            "AS",
+            // CTEs
+            "WITH",
+            "RECURSIVE",
+            // Sorting
+            "ASC",
+            "DESC",
+            "NULLS",
+            "FIRST",
+            "LAST",
+            // Conditionals
+            "CASE",
+            "WHEN",
+            "THEN",
+            "ELSE",
+            "END",
+            // DML
+            "INSERT",
+            "INTO",
+            "VALUES",
+            "UPDATE",
+            "SET",
+            "DELETE",
+            "MERGE",
+            "MATCHED",
+            // DDL
+            "CREATE",
+            "TABLE",
+            "DROP",
+            "ALTER",
+            "ADD",
+            "COLUMN",
+            "VIEW",
+            "SCHEMA",
+            "IF",
+            "EXISTS",
+            "RENAME",
+            "TO",
+            "COMMENT",
+            "PROPERTIES",
+            "TRUNCATE",
+            // Data types
+            "BOOLEAN",
+            "TINYINT",
+            "SMALLINT",
+            "INTEGER",
+            "INT",
+            "BIGINT",
+            "REAL",
+            "DOUBLE",
+            "FLOAT",
+            "DECIMAL",
+            "NUMERIC",
+            "VARCHAR",
+            "CHAR",
+            "VARBINARY",
+            "DATE",
+            "TIME",
+            "TIMESTAMP",
+            "INTERVAL",
+            "ARRAY",
+            "MAP",
+            "ROW",
+            "JSON",
+            // Cast / type conversion
+            "CAST",
+            "TRY",
+            // Literals
+            "TRUE",
+            "FALSE",
+            // Window functions
+            "OVER",
+            "PARTITION",
+            "ROWS",
+            "RANGE",
+            "GROUPS",
+            "PRECEDING",
+            "FOLLOWING",
+            "CURRENT",
+            "ROW",
+            "UNBOUNDED",
+            "FILTER",
+            // Grouping extensions
+            "GROUPING",
+            "SETS",
+            "ROLLUP",
+            "CUBE",
+            // Subqueries
+            "EXISTS",
+            "ANY",
+            "SOME",
+            // String / type keywords
+            "TRIM",
+            "LEADING",
+            "TRAILING",
+            "BOTH",
+            // Date/time parts
+            "YEAR",
+            "MONTH",
+            "DAY",
+            "HOUR",
+            "MINUTE",
+            "SECOND",
+            // Timezone
+            "AT",
+            "ZONE",
+            // Other Trino keywords
+            "TABLESAMPLE",
+            "BERNOULLI",
+            "SYSTEM",
+            "UNNEST",
+            "ORDINALITY",
+            "SHOW",
+            "DESCRIBE",
+            "EXPLAIN",
+            "ANALYZE",
+            "CALL",
+            "GRANT",
+            "REVOKE",
+            "COMMIT",
+            "ROLLBACK",
+            "START",
+            "TRANSACTION",
+            "PREPARE",
+            "EXECUTE",
+            "DEALLOCATE",
+            "RETURNS",
+            "RETURN",
+            "FUNCTION",
+            "LANGUAGE");
 
     private KeywordCaseTransformer() {}
 
@@ -126,8 +247,7 @@ public final class KeywordCaseTransformer {
      * @param mode         the transformation to apply
      * @return the SQL with keywords in the requested case
      */
-    public static String transform(
-            String formattedSql, String originalSql, KeywordCase mode) {
+    public static String transform(String formattedSql, String originalSql, KeywordCase mode) {
         if (mode == KeywordCase.UPPER) {
             return formattedSql;
         }
@@ -196,8 +316,7 @@ public final class KeywordCaseTransformer {
             Token t = fmtRawTokens.get(i);
             String text = t.getText();
             if (isSqlToken(t) && isKeyword(text)) {
-                String origText = findOriginalToken(
-                    origSqlTokenTexts, text, occurrenceBeforeArr[i]);
+                String origText = findOriginalToken(origSqlTokenTexts, text, occurrenceBeforeArr[i]);
                 sb.append(origText != null ? origText : text);
             } else {
                 sb.append(text);
@@ -216,8 +335,7 @@ public final class KeywordCaseTransformer {
      * @param occurrence the 0-based occurrence index to return
      * @return the matched original token text, or {@code null}
      */
-    private static String findOriginalToken(
-            List<String> origTokens, String text, int occurrence) {
+    private static String findOriginalToken(List<String> origTokens, String text, int occurrence) {
         int count = 0;
         for (String orig : origTokens) {
             if (orig.equalsIgnoreCase(text)) {

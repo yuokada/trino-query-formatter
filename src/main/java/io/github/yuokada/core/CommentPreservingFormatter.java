@@ -1,15 +1,16 @@
 package io.github.yuokada.core;
 
-import com.google.common.collect.ImmutableSet;
-import io.trino.cli.lexer.DelimiterLexer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import com.google.common.collect.ImmutableSet;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.TokenSource;
+import io.trino.cli.lexer.DelimiterLexer;
 
 /**
  * Utility class for SQL comment extraction and re-insertion.
@@ -85,17 +86,18 @@ public final class CommentPreservingFormatter {
                 if (fmtIdx < 0) {
                     // Fallback: walk backward to the nearest preceding token that exists in
                     // the formatted stream (handles tokens the formatter removes, e.g. AS).
-                    fmtIdx = findFallbackFormattedTokenIndex(
-                        origTokenTexts, entry.anchorIndex, fmtTokens);
+                    fmtIdx = findFallbackFormattedTokenIndex(origTokenTexts, entry.anchorIndex, fmtTokens);
                 }
                 if (fmtIdx >= 0) {
                     int anchorLine = fmtTokens.get(fmtIdx).lineNumber;
                     if (entry.isTrailing) {
-                        trailingByLine.computeIfAbsent(anchorLine, k -> new ArrayList<>())
-                            .add(entry.text);
+                        trailingByLine
+                                .computeIfAbsent(anchorLine, k -> new ArrayList<>())
+                                .add(entry.text);
                     } else {
-                        leadingByLine.computeIfAbsent(anchorLine + 1, k -> new ArrayList<>())
-                            .add(entry.text);
+                        leadingByLine
+                                .computeIfAbsent(anchorLine + 1, k -> new ArrayList<>())
+                                .add(entry.text);
                     }
                 }
             }
@@ -149,8 +151,7 @@ public final class CommentPreservingFormatter {
 
         for (Token token : tokens) {
             if (isCommentToken(token)) {
-                boolean trailing = (sqlTokenIndex > 0)
-                    && (token.getLine() == lastSqlTokenLine);
+                boolean trailing = (sqlTokenIndex > 0) && (token.getLine() == lastSqlTokenLine);
                 // Strip any trailing newline that some lexers include in the comment text.
                 String text = token.getText().stripTrailing();
                 comments.add(new CommentEntry(sqlTokenIndex - 1, text, trailing));
@@ -212,7 +213,7 @@ public final class CommentPreservingFormatter {
      * @return the matching index in {@code fmtTokens}, or {@code -1} if not found
      */
     private static int findFormattedTokenIndex(
-        List<String> origTokenTexts, int anchorIdx, List<TokenWithLine> fmtTokens) {
+            List<String> origTokenTexts, int anchorIdx, List<TokenWithLine> fmtTokens) {
 
         if (anchorIdx < 0 || anchorIdx >= origTokenTexts.size()) {
             return -1;

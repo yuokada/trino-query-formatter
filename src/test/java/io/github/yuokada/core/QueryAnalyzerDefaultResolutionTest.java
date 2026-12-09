@@ -1,10 +1,11 @@
 package io.github.yuokada.core;
 
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.util.Set;
-import org.junit.jupiter.api.Test;
 
 /**
  * Tests for default catalog/schema resolution in QueryAnalyzer.analyze.

@@ -1,50 +1,58 @@
 package io.github.yuokada.subcommand;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Callable;
+
+import picocli.CommandLine;
+
 import io.github.yuokada.api.AnalyzerApi;
 import io.github.yuokada.api.FormatterApi;
 import io.github.yuokada.core.ExitCodes;
 import io.github.yuokada.core.KeywordCaseTransformer.KeywordCase;
 import io.github.yuokada.core.QueryAnalysisResult;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.concurrent.Callable;
-import picocli.CommandLine;
 
 /**
  * Benchmark subcommand for large SQL performance measurements.
  */
-@CommandLine.Command(
-    name = "benchmark",
-    description = "Measure processing time and memory for large SQL.")
+@CommandLine.Command(name = "benchmark", description = "Measure processing time and memory for large SQL.")
 public class Benchmark implements Callable<Integer> {
 
     /**
      * Number of UNION ALL segments used to generate a large SQL query.
      */
-    @CommandLine.Option(names = {"--segments"}, defaultValue = "500",
-        description = "Number of UNION ALL segments in generated SQL.")
+    @CommandLine.Option(
+            names = {"--segments"},
+            defaultValue = "500",
+            description = "Number of UNION ALL segments in generated SQL.")
     private int segments = 500;
 
     /**
      * Warm-up iterations.
      */
-    @CommandLine.Option(names = {"--warmup"}, defaultValue = "3",
-        description = "Warm-up iteration count.")
+    @CommandLine.Option(
+            names = {"--warmup"},
+            defaultValue = "3",
+            description = "Warm-up iteration count.")
     private int warmup = 3;
 
     /**
      * Measured iterations.
      */
-    @CommandLine.Option(names = {"--iterations"}, defaultValue = "10",
-        description = "Measured iteration count.")
+    @CommandLine.Option(
+            names = {"--iterations"},
+            defaultValue = "10",
+            description = "Measured iteration count.")
     private int iterations = 10;
 
     /**
      * Benchmark mode.
      */
-    @CommandLine.Option(names = {"--mode"}, defaultValue = "both",
-        description = "Mode: format|analyze|both.")
+    @CommandLine.Option(
+            names = {"--mode"},
+            defaultValue = "both",
+            description = "Mode: format|analyze|both.")
     private String mode = "both";
 
     @Override
@@ -92,8 +100,7 @@ public class Benchmark implements Callable<Integer> {
         System.out.printf(Locale.ROOT, "Time min (ms)   : %.3f%n", nanosToMillis(min));
         System.out.printf(Locale.ROOT, "Time p95 (ms)   : %.3f%n", nanosToMillis(p95));
         System.out.printf(Locale.ROOT, "Time max (ms)   : %.3f%n", nanosToMillis(max));
-        System.out.printf(Locale.ROOT, "Mem delta (MiB) : %.3f%n",
-            bytesToMib(afterUsed - beforeUsed));
+        System.out.printf(Locale.ROOT, "Mem delta (MiB) : %.3f%n", bytesToMib(afterUsed - beforeUsed));
         return ExitCodes.OK;
     }
 
@@ -102,8 +109,7 @@ public class Benchmark implements Callable<Integer> {
             FormatterApi.formatStatement(sql, KeywordCase.UPPER, 2);
         }
         if (mode == Mode.ANALYZE || mode == Mode.BOTH) {
-            QueryAnalysisResult result =
-                AnalyzerApi.analyzeStatement(sql, null, null, null, null);
+            QueryAnalysisResult result = AnalyzerApi.analyzeStatement(sql, null, null, null, null);
             if (result.getParseError() != null) {
                 throw new IllegalStateException("Benchmark SQL parse error: " + result.getParseError());
             }
@@ -113,20 +119,20 @@ public class Benchmark implements Callable<Integer> {
     private static String generateLargeSql(int segments) {
         StringBuilder sb = new StringBuilder();
         sb.append("WITH base AS (\n")
-            .append("  SELECT id, customer_id, amount, category\n")
-            .append("  FROM orders\n")
-            .append(")\n");
+                .append("  SELECT id, customer_id, amount, category\n")
+                .append("  FROM orders\n")
+                .append(")\n");
         sb.append("SELECT b.id, c.name, b.amount,\n")
-            .append("  CASE WHEN b.amount > 1000 THEN 'large' ELSE 'small' END AS bucket\n")
-            .append("FROM base b\n")
-            .append("JOIN customers c ON (b.customer_id = c.id)\n")
-            .append("WHERE b.category IN ('A', 'B')\n")
-            .append("  AND b.id IN (\n")
-            .append("    SELECT o.id\n")
-            .append("    FROM orders o\n")
-            .append("    WHERE o.amount > 10\n")
-            .append("  )\n")
-            .append("  AND (\n");
+                .append("  CASE WHEN b.amount > 1000 THEN 'large' ELSE 'small' END AS bucket\n")
+                .append("FROM base b\n")
+                .append("JOIN customers c ON (b.customer_id = c.id)\n")
+                .append("WHERE b.category IN ('A', 'B')\n")
+                .append("  AND b.id IN (\n")
+                .append("    SELECT o.id\n")
+                .append("    FROM orders o\n")
+                .append("    WHERE o.amount > 10\n")
+                .append("  )\n")
+                .append("  AND (\n");
         for (int i = 0; i < segments; i++) {
             if (i > 0) {
                 sb.append("    OR ");

@@ -15,8 +15,7 @@ public final class VersionMetadata {
      */
     public static final String UNKNOWN = "unknown";
 
-    private VersionMetadata() {
-    }
+    private VersionMetadata() {}
 
     /**
      * Returns the application version.
@@ -26,9 +25,9 @@ public final class VersionMetadata {
     public static String applicationVersion() {
         try {
             return ConfigProvider.getConfig()
-                .getOptionalValue("quarkus.application.version", String.class)
-                .filter(value -> !value.isBlank())
-                .orElse(UNKNOWN);
+                    .getOptionalValue("quarkus.application.version", String.class)
+                    .filter(value -> !value.isBlank())
+                    .orElse(UNKNOWN);
         } catch (RuntimeException ignored) {
             return UNKNOWN;
         }
@@ -41,8 +40,7 @@ public final class VersionMetadata {
      */
     public static Properties gitProperties() {
         Properties properties = new Properties();
-        try (InputStream input = VersionMetadata.class.getClassLoader()
-            .getResourceAsStream("git.properties")) {
+        try (InputStream input = VersionMetadata.class.getClassLoader().getResourceAsStream("git.properties")) {
             if (input != null) {
                 properties.load(input);
             }
@@ -62,8 +60,7 @@ public final class VersionMetadata {
     public static String dependencyVersion(String groupId, String artifactId) {
         String resourcePath = String.format("META-INF/maven/%s/%s/pom.properties", groupId, artifactId);
         Properties properties = new Properties();
-        try (InputStream input = VersionMetadata.class.getClassLoader()
-            .getResourceAsStream(resourcePath)) {
+        try (InputStream input = VersionMetadata.class.getClassLoader().getResourceAsStream(resourcePath)) {
             if (input == null) {
                 return UNKNOWN;
             }

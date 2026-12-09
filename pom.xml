@@ -17,6 +17,8 @@
         <surefire-plugin.version>3.6.1</surefire-plugin.version>
         <surefire-report-plugin.version>3.6.1</surefire-report-plugin.version>
         <checkstyle.version>3.6.0</checkstyle.version>
+        <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
+        <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <git-commit-id-plugin.version>10.0.1</git-commit-id-plugin.version>
         <!-- App specific properties -->
         <trino.version>435</trino.version>
@@ -216,6 +218,33 @@
                     </systemPropertyVariables>
                     <argLine>@{argLine}</argLine>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>${spotless-maven-plugin.version}</version>
+                <configuration>
+                    <java>
+                        <palantirJavaFormat>
+                            <version>${palantir-java-format.version}</version>
+                            <style>PALANTIR</style>
+                            <formatJavadoc>false</formatJavadoc>
+                        </palantirJavaFormat>
+                        <importOrder>
+                            <order>java|jakarta|org.eclipse,com|org|picocli|io,,io.github.yuokada,\#</order>
+                            <semanticSort>true</semanticSort>
+                        </importOrder>
+                        <forbidWildcardImports/>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

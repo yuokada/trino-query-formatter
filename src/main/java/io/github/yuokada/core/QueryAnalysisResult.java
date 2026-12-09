@@ -1,12 +1,13 @@
 package io.github.yuokada.core;
 
-import io.github.yuokada.core.util.JsonUtil;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+
+import io.github.yuokada.core.util.JsonUtil;
 
 /**
  * Immutable result of analyzing a single SQL statement.
@@ -17,72 +18,89 @@ public final class QueryAnalysisResult {
      * The detected query type (e.g., Query, Insert, Delete).
      */
     private final String queryType;
+
     /**
      * Catalog names referenced by the statement.
      */
     private final Set<String> catalogs;
+
     /**
      * Fully-qualified table names referenced or targeted by the statement.
      */
     private final Set<String> tables;
+
     /**
      * True when the statement contains SELECT *.
      */
     private final boolean usesSelectStar;
+
     /**
      * True when LIMIT exists; null if not applicable.
      */
     private final Boolean hasLimit; // null when not applicable
+
     /**
      * True when DELETE has WHERE; null if not a DELETE.
      */
     private final Boolean hasWhereOnDelete; // null when not DELETE
+
     /**
      * True when any ORDER BY clause uses a positional integer reference (e.g. ORDER BY 1).
      */
     private final boolean hasOrderByPositionalRef;
+
     /**
      * True when a top-level LIMIT exists without a corresponding ORDER BY.
      */
     private final boolean hasLimitWithoutOrderBy;
+
     /**
      * True when the query spans multiple explicit catalogs and contains at least one
      * unqualified (fewer than 3 parts) table reference.
      */
     private final boolean hasUnqualifiedInMultiCatalog;
+
     /**
      * Parse error message when parsing failed; otherwise null.
      */
     private final String parseError; // optional
+
     /**
      * CTE names defined in the statement.
      */
     private final Set<String> ctes = new LinkedHashSet<>();
+
     /**
      * Join descriptors like "INNER:on", "LEFT:on", "CROSS:none".
      */
     private final Set<String> joins = new LinkedHashSet<>();
+
     /**
      * Scalar (non-aggregate, non-window) function names.
      */
     private final Set<String> functionsScalar = new LinkedHashSet<>();
+
     /**
      * Aggregate function names (heuristic).
      */
     private final Set<String> functionsAggregate = new LinkedHashSet<>();
+
     /**
      * Window function names.
      */
     private final Set<String> functionsWindow = new LinkedHashSet<>();
+
     /**
      * Write target names such as INSERT/CREATE TABLE targets.
      */
     private final Set<String> writeTargets = new LinkedHashSet<>();
+
     /**
      * Function names that are neither Trino built-ins nor user-declared known functions.
      * Populated only when UDF validation is enabled.
      */
     private final Set<String> unknownFunctions = new LinkedHashSet<>();
+
     /**
      * Arity mismatch findings (W003). Populated only when a UDF catalog is provided.
      */
@@ -237,29 +255,35 @@ public final class QueryAnalysisResult {
     public List<LintFinding> getFindings() {
         List<LintFinding> findings = new ArrayList<>();
         if (this.usesSelectStar) {
-            findings.add(new LintFinding("W001", LintFinding.Severity.WARNING,
-                "SELECT * detected; prefer explicit column list"));
+            findings.add(new LintFinding(
+                    "W001", LintFinding.Severity.WARNING, "SELECT * detected; prefer explicit column list"));
         }
         for (String fn : this.unknownFunctions) {
-            findings.add(new LintFinding("W002", LintFinding.Severity.WARNING,
-                "Unknown function: " + fn + "; may be a custom UDF or typo"));
+            findings.add(new LintFinding(
+                    "W002", LintFinding.Severity.WARNING, "Unknown function: " + fn + "; may be a custom UDF or typo"));
         }
         findings.addAll(this.w003Findings);
         if (Boolean.FALSE.equals(this.hasWhereOnDelete)) {
-            findings.add(new LintFinding("E001", LintFinding.Severity.ERROR,
-                "DELETE without WHERE clause will affect all rows"));
+            findings.add(new LintFinding(
+                    "E001", LintFinding.Severity.ERROR, "DELETE without WHERE clause will affect all rows"));
         }
         if (this.hasOrderByPositionalRef) {
-            findings.add(new LintFinding("W005", LintFinding.Severity.WARNING,
-                "ORDER BY positional reference; use explicit column names for clarity"));
+            findings.add(new LintFinding(
+                    "W005",
+                    LintFinding.Severity.WARNING,
+                    "ORDER BY positional reference; use explicit column names for clarity"));
         }
         if (this.hasLimitWithoutOrderBy) {
-            findings.add(new LintFinding("W006", LintFinding.Severity.WARNING,
-                "LIMIT without ORDER BY may produce non-deterministic results"));
+            findings.add(new LintFinding(
+                    "W006",
+                    LintFinding.Severity.WARNING,
+                    "LIMIT without ORDER BY may produce non-deterministic results"));
         }
         if (this.hasUnqualifiedInMultiCatalog) {
-            findings.add(new LintFinding("W007", LintFinding.Severity.WARNING,
-                "Query spans multiple catalogs but contains unqualified table references"));
+            findings.add(new LintFinding(
+                    "W007",
+                    LintFinding.Severity.WARNING,
+                    "Query spans multiple catalogs but contains unqualified table references"));
         }
         findings.addAll(this.remoteFindings);
         return Collections.unmodifiableList(findings);
@@ -294,7 +318,8 @@ public final class QueryAnalysisResult {
         b.writeTargets.addAll(this.writeTargets);
         b.unknownFunctions.addAll(this.unknownFunctions);
         b.w003Findings.addAll(this.w003Findings);
-        // Do NOT copy this.remoteFindings; withRemoteFindings() replaces them with newRemoteFindings.
+        // Do NOT copy this.remoteFindings; withRemoteFindings() replaces them with
+        // newRemoteFindings.
         if (newRemoteFindings != null) {
             b.remoteFindings.addAll(newRemoteFindings);
         }
@@ -386,70 +411,87 @@ public final class QueryAnalysisResult {
          * Query type value.
          */
         private String queryType;
+
         /**
          * Collected catalog names.
          */
         private final Set<String> catalogs = new LinkedHashSet<>();
+
         /**
          * Collected table names.
          */
         private final Set<String> tables = new LinkedHashSet<>();
+
         /**
          * SELECT * flag.
          */
         private boolean usesSelectStar;
+
         /**
          * LIMIT flag (nullable).
          */
         private Boolean hasLimit;
+
         /**
          * DELETE has WHERE flag (nullable).
          */
         private Boolean hasWhereOnDelete;
+
         /**
          * True when any ORDER BY uses a positional integer reference.
          */
         private boolean hasOrderByPositionalRef;
+
         /**
          * True when a top-level LIMIT exists without a corresponding ORDER BY.
          */
         private boolean hasLimitWithoutOrderBy;
+
         /**
          * True when the query spans multiple catalogs and has an unqualified table reference.
          */
         private boolean hasUnqualifiedInMultiCatalog;
+
         /**
          * Parse error message (nullable).
          */
         private String parseError;
+
         /**
          * CTE names.
          */
         private final Set<String> ctes = new LinkedHashSet<>();
+
         /**
          * Join descriptors.
          */
         private final Set<String> joins = new LinkedHashSet<>();
+
         /**
          * Scalar function names.
          */
         private final Set<String> functionsScalar = new LinkedHashSet<>();
+
         /**
          * Aggregate function names.
          */
         private final Set<String> functionsAggregate = new LinkedHashSet<>();
+
         /**
          * Window function names.
          */
         private final Set<String> functionsWindow = new LinkedHashSet<>();
+
         /**
          * Write targets.
          */
         private final Set<String> writeTargets = new LinkedHashSet<>();
+
         /**
          * Unknown function names (not in Trino built-ins or user-declared known functions).
          */
         private final Set<String> unknownFunctions = new LinkedHashSet<>();
+
         /**
          * W003 arity mismatch findings generated when a UDF catalog is provided.
          */
@@ -662,8 +704,7 @@ public final class QueryAnalysisResult {
          * @return Builder instance
          */
         public Builder addArityMismatch(String functionName, String expectedDesc, int actualArgs) {
-            String msg = "Function " + functionName + " expects " + expectedDesc
-                + " argument(s), got " + actualArgs;
+            String msg = "Function " + functionName + " expects " + expectedDesc + " argument(s), got " + actualArgs;
             w003Findings.add(new LintFinding("W003", LintFinding.Severity.WARNING, msg));
             return this;
         }

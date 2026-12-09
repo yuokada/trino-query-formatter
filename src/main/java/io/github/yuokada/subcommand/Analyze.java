@@ -1,26 +1,5 @@
 package io.github.yuokada.subcommand;
 
-import io.github.yuokada.EntryCommand;
-import io.github.yuokada.config.AnalyzeConfig;
-import io.github.yuokada.config.ConfigException;
-import io.github.yuokada.config.LoadedProjectConfig;
-import io.github.yuokada.core.AstView;
-import io.github.yuokada.core.ExitCodes;
-import io.github.yuokada.core.LintFinding;
-import io.github.yuokada.core.QueryAnalysisResult;
-import io.github.yuokada.core.QueryAnalyzer;
-import io.github.yuokada.core.TrinoRemoteValidator;
-import io.github.yuokada.core.UdfCatalog;
-import io.github.yuokada.core.UdfDefinition;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import io.github.yuokada.subcommand.output.AnalysisPrinter;
-import io.github.yuokada.subcommand.output.JsonAnalysisPrinter;
-import io.github.yuokada.subcommand.output.OutputEmitter;
-import io.github.yuokada.subcommand.output.TextAnalysisPrinter;
-import io.github.yuokada.subcommand.util.SqlFileCollector;
-import io.github.yuokada.subcommand.util.SqlInput;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -38,20 +17,45 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import picocli.CommandLine;
 import picocli.CommandLine.ExitCode;
+import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.ParentCommand;
 import picocli.CommandLine.Spec;
-import picocli.CommandLine.Model.CommandSpec;
+
+import io.github.yuokada.EntryCommand;
+import io.github.yuokada.config.AnalyzeConfig;
+import io.github.yuokada.config.ConfigException;
+import io.github.yuokada.config.LoadedProjectConfig;
+import io.github.yuokada.core.AstView;
+import io.github.yuokada.core.ExitCodes;
+import io.github.yuokada.core.LintFinding;
+import io.github.yuokada.core.QueryAnalysisResult;
+import io.github.yuokada.core.QueryAnalyzer;
+import io.github.yuokada.core.TrinoRemoteValidator;
+import io.github.yuokada.core.UdfCatalog;
+import io.github.yuokada.core.UdfDefinition;
+import io.github.yuokada.subcommand.output.AnalysisPrinter;
+import io.github.yuokada.subcommand.output.JsonAnalysisPrinter;
+import io.github.yuokada.subcommand.output.OutputEmitter;
+import io.github.yuokada.subcommand.output.TextAnalysisPrinter;
+import io.github.yuokada.subcommand.util.SqlFileCollector;
+import io.github.yuokada.subcommand.util.SqlInput;
 
 @CommandLine.Command(name = "analyze", description = "Analyze SQL query")
 public class Analyze implements Callable<Integer> {
     /** Error message emitted when more than one statement is supplied. */
     private static final String MULTIPLE_STATEMENTS_ERROR_MESSAGE =
-        "analyze supports exactly one query; found multiple statements";
+            "analyze supports exactly one query; found multiple statements";
+
     /** Exit code returned when more than one statement is supplied. */
     private static final int MULTIPLE_STATEMENTS_EXIT_CODE = 1;
+
     /**
      * Shared JSON mapper for directory-mode JSON output.
      */
@@ -78,98 +82,112 @@ public class Analyze implements Callable<Integer> {
     /**
      * Directory containing SQL files to analyze recursively.
      */
-    @CommandLine.Option(names = {"--dir"},
-        description = "Analyze every *.sql file recursively under this directory.")
+    @CommandLine.Option(
+            names = {"--dir"},
+            description = "Analyze every *.sql file recursively under this directory.")
     private String dirPath;
 
     /**
      * Glob exclude patterns for directory mode. Repeatable.
      */
-    @CommandLine.Option(names = {"--exclude"},
-        description = "Exclude glob pattern for --dir mode. Repeatable.")
+    @CommandLine.Option(
+            names = {"--exclude"},
+            description = "Exclude glob pattern for --dir mode. Repeatable.")
     private List<String> excludePatterns = new ArrayList<>();
 
     /**
      * Print compact summary at the end of directory runs.
      */
-    @CommandLine.Option(names = {"--summary"},
-        description = "Print a compact summary in --dir mode.")
+    @CommandLine.Option(
+            names = {"--summary"},
+            description = "Print a compact summary in --dir mode.")
     private boolean summary;
 
     /**
      * Output format. Supported: text, json.
      */
     @CommandLine.Option(
-        names = {"--format"},
-        defaultValue = "text",
-        description = "Output format: text|json")
+            names = {"--format"},
+            defaultValue = "text",
+            description = "Output format: text|json")
     private String format = "text";
 
     /**
      * When true, also prints the AST of each statement.
      */
     @CommandLine.Option(
-        names = {"--show-ast"},
-        defaultValue = "false",
-        description = "Show AST for each statement")
+            names = {"--show-ast"},
+            defaultValue = "false",
+            description = "Show AST for each statement")
     private boolean showAst;
 
     /**
      * Detail level. Supported: basic, full. Default: basic.
      */
     @CommandLine.Option(
-        names = {"--details"},
-        defaultValue = "basic",
-        description = "Detail level: basic|full")
+            names = {"--details"},
+            defaultValue = "basic",
+            description = "Detail level: basic|full")
     private String details = "basic";
 
     /**
      * If specified, writes the output to the given file instead of stdout.
      */
-    @CommandLine.Option(names = {
-        "--output"}, description = "Write output to the specified file path")
+    @CommandLine.Option(
+            names = {"--output"},
+            description = "Write output to the specified file path")
     private String outputPath;
 
     /**
      * Default catalog for unqualified or partially qualified names.
      */
-    @CommandLine.Option(names = {
-        "--catalog"}, description = "Default catalog for un/partially qualified names")
+    @CommandLine.Option(
+            names = {"--catalog"},
+            description = "Default catalog for un/partially qualified names")
     private String defaultCatalog;
 
     /**
      * Default schema for unqualified names.
      */
-    @CommandLine.Option(names = {"--schema"}, description = "Default schema for unqualified names")
+    @CommandLine.Option(
+            names = {"--schema"},
+            description = "Default schema for unqualified names")
     private String defaultSchema;
 
     /**
      * Maximum characters for embedded AST (JSON).
      */
-    @CommandLine.Option(names = {
-        "--ast-limit"}, defaultValue = "10000",
-        description = "Maximum characters for embedded AST in JSON output")
+    @CommandLine.Option(
+            names = {"--ast-limit"},
+            defaultValue = "10000",
+            description = "Maximum characters for embedded AST in JSON output")
     private int astLimit;
 
     /**
      * AST display mode. Supported: tree (default), outline, raw.
      */
-    @CommandLine.Option(names = {"--ast-view"}, defaultValue = "tree",
-        description = "AST display mode: tree (default), outline, or raw.")
+    @CommandLine.Option(
+            names = {"--ast-view"},
+            defaultValue = "tree",
+            description = "AST display mode: tree (default), outline, or raw.")
     private String astView = "tree";
 
     /**
      * Maximum AST depth to display. 0 means unlimited.
      */
-    @CommandLine.Option(names = {"--ast-depth"}, defaultValue = "0",
-        description = "Maximum AST depth to display. 0 = unlimited.")
+    @CommandLine.Option(
+            names = {"--ast-depth"},
+            defaultValue = "0",
+            description = "Maximum AST depth to display. 0 = unlimited.")
     private int astDepth;
 
     /**
      * When true, unknown functions (not Trino built-ins) are flagged as W002 lint findings.
      */
-    @CommandLine.Option(names = {"--validate-functions"}, defaultValue = "false",
-        description = "Flag unknown functions (not Trino built-ins) as W002 lint warnings.")
+    @CommandLine.Option(
+            names = {"--validate-functions"},
+            defaultValue = "false",
+            description = "Flag unknown functions (not Trino built-ins) as W002 lint warnings.")
     private boolean validateFunctions;
 
     /**
@@ -177,8 +195,9 @@ public class Analyze implements Callable<Integer> {
      * a UTF-8 text file (one name per line; empty lines and lines starting with '#' are ignored).
      * Only effective when {@code --validate-functions} is also set.
      */
-    @CommandLine.Option(names = {"--known-functions"},
-        description = "Extra known function names (comma-separated or @file).")
+    @CommandLine.Option(
+            names = {"--known-functions"},
+            description = "Extra known function names (comma-separated or @file).")
     private String knownFunctionsInput;
 
     /**
@@ -186,8 +205,9 @@ public class Analyze implements Callable<Integer> {
      * Functions listed in the catalog are also treated as "known" when
      * {@code --validate-functions} is enabled, suppressing W002 for them.
      */
-    @CommandLine.Option(names = {"--udf-catalog"},
-        description = "YAML file with UDF definitions for arity validation (W003).")
+    @CommandLine.Option(
+            names = {"--udf-catalog"},
+            description = "YAML file with UDF definitions for arity validation (W003).")
     private String udfCatalogPath;
 
     /**
@@ -239,7 +259,7 @@ public class Analyze implements Callable<Integer> {
         }
         if (isJsonFormat() && isBasicDetails()) {
             System.err.println(
-                "Warning: --details basic suppresses extended fields; use --details full for complete JSON.");
+                    "Warning: --details basic suppresses extended fields; use --details full for complete JSON.");
         }
 
         Map<String, UdfDefinition> udfCatalog = loadUdfCatalog(this.udfCatalogPath);
@@ -257,14 +277,11 @@ public class Analyze implements Callable<Integer> {
 
         String statement = statements.get(0);
         try (OutputEmitter emitter = new OutputEmitter(outputPath);
-            AnalysisPrinter printer = isJsonFormat()
-                ? new JsonAnalysisPrinter(emitter, isBasicDetails(), showAst, astLimit,
-                    view, this.astDepth)
-                : new TextAnalysisPrinter(emitter, isFullDetails(), showAst, view,
-                    this.astDepth)) {
+                AnalysisPrinter printer = isJsonFormat()
+                        ? new JsonAnalysisPrinter(emitter, isBasicDetails(), showAst, astLimit, view, this.astDepth)
+                        : new TextAnalysisPrinter(emitter, isFullDetails(), showAst, view, this.astDepth)) {
             QueryAnalysisResult result =
-                QueryAnalyzer.analyze(statement, defaultCatalog, defaultSchema,
-                    effectiveKnown, udfCatalog);
+                    QueryAnalyzer.analyze(statement, defaultCatalog, defaultSchema, effectiveKnown, udfCatalog);
             result = validateRemotelyIfNeeded(result, statement);
             printer.printStatement(result, null, statement);
         }
@@ -307,15 +324,12 @@ public class Analyze implements Callable<Integer> {
                 return ExitCodes.ERROR;
             }
             if (!this.validateFunctions) {
-                System.err.println(
-                    "Info: --udf-catalog implies function existence checking; pass "
+                System.err.println("Info: --udf-catalog implies function existence checking; pass "
                         + "--validate-functions to also enable W002.");
             }
         }
-        if (this.serverOptions != null && this.serverOptions.isEnabled() && !isJsonFormat()
-            && !isFullDetails()) {
-            System.err.println(
-                "Warning: remote findings are only shown in --details full mode for text output.");
+        if (this.serverOptions != null && this.serverOptions.isEnabled() && !isJsonFormat() && !isFullDetails()) {
+            System.err.println("Warning: remote findings are only shown in --details full mode for text output.");
         }
         return null;
     }
@@ -347,17 +361,21 @@ public class Analyze implements Callable<Integer> {
         return counter.toExitCode();
     }
 
-    private void runDirectoryText(AstView view, Path baseDir, List<Path> files, SummaryCounter counter,
-        Set<String> effectiveKnown, Map<String, UdfDefinition> udfCatalog, OutputEmitter emitter)
-        throws IOException {
-        AnalysisPrinter printer =
-            new TextAnalysisPrinter(emitter, isFullDetails(), showAst, view, this.astDepth);
+    private void runDirectoryText(
+            AstView view,
+            Path baseDir,
+            List<Path> files,
+            SummaryCounter counter,
+            Set<String> effectiveKnown,
+            Map<String, UdfDefinition> udfCatalog,
+            OutputEmitter emitter)
+            throws IOException {
+        AnalysisPrinter printer = new TextAnalysisPrinter(emitter, isFullDetails(), showAst, view, this.astDepth);
         processDirectoryFiles(baseDir, files, effectiveKnown, udfCatalog, analysis -> {
             try {
                 emitter.emit("===== " + analysis.label() + " =====");
                 if (analysis.errorMessage() != null) {
-                    emitter.emit("Error: Failed to analyze " + analysis.label() + ": "
-                        + analysis.errorMessage());
+                    emitter.emit("Error: Failed to analyze " + analysis.label() + ": " + analysis.errorMessage());
                     counter.addError();
                     return;
                 }
@@ -374,16 +392,21 @@ public class Analyze implements Callable<Integer> {
                 printer.printStatement(analysis.result(), null, analysis.statement());
                 counter.addResult(analysis.result());
             } catch (IOException | RuntimeException e) {
-                emitter.emit("Error: Failed to analyze " + analysis.label() + ": "
-                    + errorMessage(e));
+                emitter.emit("Error: Failed to analyze " + analysis.label() + ": " + errorMessage(e));
                 counter.addError();
             }
         });
     }
 
-    private void runDirectoryJson(AstView view, Path baseDir, List<Path> files, SummaryCounter counter,
-        Set<String> effectiveKnown, Map<String, UdfDefinition> udfCatalog, OutputEmitter emitter)
-        throws IOException {
+    private void runDirectoryJson(
+            AstView view,
+            Path baseDir,
+            List<Path> files,
+            SummaryCounter counter,
+            Set<String> effectiveKnown,
+            Map<String, UdfDefinition> udfCatalog,
+            OutputEmitter emitter)
+            throws IOException {
         emitter.emit("[");
         boolean[] hasItem = {false};
         try {
@@ -413,8 +436,7 @@ public class Analyze implements Callable<Integer> {
         emitter.emit("]");
     }
 
-    private static void emitJsonItem(OutputEmitter emitter, String itemJson, boolean[] hasItem)
-        throws IOException {
+    private static void emitJsonItem(OutputEmitter emitter, String itemJson, boolean[] hasItem) throws IOException {
         emitter.emit(hasItem[0] ? "," + itemJson : itemJson);
         hasItem[0] = true;
     }
@@ -426,11 +448,11 @@ public class Analyze implements Callable<Integer> {
                 node.put("ast", limitAst(QueryAnalyzer.dumpAst(originalSql, view, this.astDepth)));
             }
             node.put("queryType", result.getQueryType());
-            node.putArray("catalogs").addAll(
-                result.getCatalogs().stream()
-                    .sorted()
-                    .map(JSON_MAPPER.getNodeFactory()::textNode)
-                    .toList());
+            node.putArray("catalogs")
+                    .addAll(result.getCatalogs().stream()
+                            .sorted()
+                            .map(JSON_MAPPER.getNodeFactory()::textNode)
+                            .toList());
             if (result.getParseError() != null) {
                 node.put("parseError", result.getParseError());
             }
@@ -442,8 +464,7 @@ public class Analyze implements Callable<Integer> {
                 throw new IllegalStateException("analysis JSON is not an object");
             }
             if (this.showAst) {
-                objectNode.put("ast",
-                    limitAst(QueryAnalyzer.dumpAst(originalSql, view, this.astDepth)));
+                objectNode.put("ast", limitAst(QueryAnalyzer.dumpAst(originalSql, view, this.astDepth)));
             }
             return toJsonString(objectNode);
         } catch (IOException e) {
@@ -451,9 +472,13 @@ public class Analyze implements Callable<Integer> {
         }
     }
 
-    private void processDirectoryFiles(Path baseDir, List<Path> files, Set<String> effectiveKnown,
-        Map<String, UdfDefinition> udfCatalog, DirectoryAnalysisConsumer consumer)
-        throws IOException {
+    private void processDirectoryFiles(
+            Path baseDir,
+            List<Path> files,
+            Set<String> effectiveKnown,
+            Map<String, UdfDefinition> udfCatalog,
+            DirectoryAnalysisConsumer consumer)
+            throws IOException {
         int parallelism = directoryParallelism(files.size());
         if (parallelism <= 1) {
             for (Path file : files) {
@@ -468,15 +493,13 @@ public class Analyze implements Callable<Integer> {
             int nextFile = 0;
             while (nextFile < files.size() && pending.size() < parallelism) {
                 Path file = files.get(nextFile++);
-                pending.add(pool.submit(
-                    () -> analyzeDirectoryFile(baseDir, file, effectiveKnown, udfCatalog)));
+                pending.add(pool.submit(() -> analyzeDirectoryFile(baseDir, file, effectiveKnown, udfCatalog)));
             }
             while (!pending.isEmpty()) {
                 consumer.accept(pending.remove().get());
                 if (nextFile < files.size()) {
                     Path file = files.get(nextFile++);
-                    pending.add(pool.submit(
-                        () -> analyzeDirectoryFile(baseDir, file, effectiveKnown, udfCatalog)));
+                    pending.add(pool.submit(() -> analyzeDirectoryFile(baseDir, file, effectiveKnown, udfCatalog)));
                 }
             }
         } catch (InterruptedException e) {
@@ -499,8 +522,8 @@ public class Analyze implements Callable<Integer> {
         return ast.substring(0, this.astLimit) + "\n... (truncated)";
     }
 
-    private DirectoryAnalysis analyzeDirectoryFile(Path baseDir, Path file,
-        Set<String> effectiveKnown, Map<String, UdfDefinition> udfCatalog) {
+    private DirectoryAnalysis analyzeDirectoryFile(
+            Path baseDir, Path file, Set<String> effectiveKnown, Map<String, UdfDefinition> udfCatalog) {
         String label = baseDir.relativize(file.toAbsolutePath().normalize()).toString();
         try {
             List<String> statements = collectStatementsFromFile(file.toString());
@@ -511,8 +534,8 @@ public class Analyze implements Callable<Integer> {
                 return DirectoryAnalysis.empty(label);
             }
             String statement = statements.get(0);
-            QueryAnalysisResult result = QueryAnalyzer.analyze(
-                statement, defaultCatalog, defaultSchema, effectiveKnown, udfCatalog);
+            QueryAnalysisResult result =
+                    QueryAnalyzer.analyze(statement, defaultCatalog, defaultSchema, effectiveKnown, udfCatalog);
             result = validateRemotelyIfNeeded(result, statement);
             return DirectoryAnalysis.result(label, statement, result, SummarySeverity.from(result));
         } catch (IOException | RuntimeException e) {
@@ -525,7 +548,7 @@ public class Analyze implements Callable<Integer> {
             return result;
         }
         return TrinoRemoteValidator.validate(
-            result, statement, this.serverOptions, this.defaultCatalog, this.defaultSchema);
+                result, statement, this.serverOptions, this.defaultCatalog, this.defaultSchema);
     }
 
     private String buildDirectoryJsonItem(DirectoryAnalysis analysis, AstView view) {
@@ -543,8 +566,7 @@ public class Analyze implements Callable<Integer> {
         }
         node.put("severity", analysis.severity().name());
         try {
-            JsonNode resultNode = JSON_MAPPER.readTree(buildJsonResult(analysis.result(),
-                analysis.statement(), view));
+            JsonNode resultNode = JSON_MAPPER.readTree(buildJsonResult(analysis.result(), analysis.statement(), view));
             node.set("result", resultNode);
             return toJsonString(node);
         } catch (IOException e) {
@@ -579,8 +601,7 @@ public class Analyze implements Callable<Integer> {
     private void emitTextSummary(OutputEmitter emitter, SummaryCounter counter) throws IOException {
         emitter.emit("Files analyzed : " + counter.totalFiles);
         emitter.emit("  Clean        : " + counter.cleanFiles);
-        emitter.emit("  Warnings     : " + counter.warningFiles
-            + formatRules(counter.warningRules));
+        emitter.emit("  Warnings     : " + counter.warningFiles + formatRules(counter.warningRules));
         emitter.emit("  Errors       : " + counter.errorFiles + formatRules(counter.errorRules));
         emitter.emit("Exit code: " + counter.toExitCode());
     }
@@ -692,8 +713,8 @@ public class Analyze implements Callable<Integer> {
             return fileCount;
         }
         int processors = this.directoryParallelismOverride == null
-            ? Runtime.getRuntime().availableProcessors()
-            : this.directoryParallelismOverride;
+                ? Runtime.getRuntime().availableProcessors()
+                : this.directoryParallelismOverride;
         return Math.min(fileCount, Math.max(1, processors));
     }
 
@@ -706,13 +727,15 @@ public class Analyze implements Callable<Integer> {
         // is socket-backed). Run the check in a daemon thread with a short timeout to
         // keep this non-blocking in all contexts.
         AtomicBoolean hasData = new AtomicBoolean(false);
-        Thread checker = new Thread(() -> {
-            try {
-                hasData.set(in.available() > 0);
-            } catch (IOException ignored) {
-                // leave as false
-            }
-        }, "stdin-checker");
+        Thread checker = new Thread(
+                () -> {
+                    try {
+                        hasData.set(in.available() > 0);
+                    } catch (IOException ignored) {
+                        // leave as false
+                    }
+                },
+                "stdin-checker");
         checker.setDaemon(true);
         checker.start();
         try {
@@ -738,12 +761,12 @@ public class Analyze implements Callable<Integer> {
         if (!isOptionMatched("--details") && analyzeConfig.getDetails() != null) {
             this.details = analyzeConfig.getDetails();
         }
-        if (!isOptionMatched("--validate-functions")
-            && analyzeConfig.getValidateFunctions() != null) {
+        if (!isOptionMatched("--validate-functions") && analyzeConfig.getValidateFunctions() != null) {
             this.validateFunctions = analyzeConfig.getValidateFunctions();
         }
         if (!isOptionMatched("--udf-catalog") && analyzeConfig.getUdfCatalog() != null) {
-            this.udfCatalogPath = loadedConfig.resolvePath(analyzeConfig.getUdfCatalog()).toString();
+            this.udfCatalogPath =
+                    loadedConfig.resolvePath(analyzeConfig.getUdfCatalog()).toString();
         }
         if (!isOptionMatched("--server") && analyzeConfig.getServer() != null) {
             this.serverOptions.setServer(analyzeConfig.getServer());
@@ -752,9 +775,9 @@ public class Analyze implements Callable<Integer> {
 
     private boolean isOptionMatched(String name) {
         return this.spec != null
-            && this.spec.commandLine() != null
-            && this.spec.commandLine().getParseResult() != null
-            && this.spec.commandLine().getParseResult().hasMatchedOption(name);
+                && this.spec.commandLine() != null
+                && this.spec.commandLine().getParseResult() != null
+                && this.spec.commandLine().getParseResult().hasMatchedOption(name);
     }
 
     // Package-private setters to support testing without reflection.
@@ -908,32 +931,32 @@ public class Analyze implements Callable<Integer> {
             summary.put("clean", this.cleanFiles);
             summary.put("warnings", this.warningFiles);
             summary.put("errors", this.errorFiles);
-            summary.putArray("warningRules").addAll(
-                this.warningRules.stream()
-                    .sorted()
-                    .map(JSON_MAPPER.getNodeFactory()::textNode)
-                    .toList());
-            summary.putArray("errorRules").addAll(
-                this.errorRules.stream()
-                    .sorted()
-                    .map(JSON_MAPPER.getNodeFactory()::textNode)
-                    .toList());
+            summary.putArray("warningRules")
+                    .addAll(this.warningRules.stream()
+                            .sorted()
+                            .map(JSON_MAPPER.getNodeFactory()::textNode)
+                            .toList());
+            summary.putArray("errorRules")
+                    .addAll(this.errorRules.stream()
+                            .sorted()
+                            .map(JSON_MAPPER.getNodeFactory()::textNode)
+                            .toList());
             summary.put("exitCode", toExitCode());
             return toJsonString(root);
         }
     }
 
     private record DirectoryAnalysis(
-        String label,
-        String statement,
-        QueryAnalysisResult result,
-        SummarySeverity severity,
-        String errorMessage,
-        boolean empty,
-        boolean multipleStatements) {
+            String label,
+            String statement,
+            QueryAnalysisResult result,
+            SummarySeverity severity,
+            String errorMessage,
+            boolean empty,
+            boolean multipleStatements) {
 
-        static DirectoryAnalysis result(String label, String statement, QueryAnalysisResult result,
-            SummarySeverity severity) {
+        static DirectoryAnalysis result(
+                String label, String statement, QueryAnalysisResult result, SummarySeverity severity) {
             return new DirectoryAnalysis(label, statement, result, severity, null, false, false);
         }
 
@@ -942,15 +965,13 @@ public class Analyze implements Callable<Integer> {
         }
 
         static DirectoryAnalysis multipleStatements(String label) {
-            return new DirectoryAnalysis(label, null, null, SummarySeverity.ERROR,
-                MULTIPLE_STATEMENTS_ERROR_MESSAGE, false, true);
+            return new DirectoryAnalysis(
+                    label, null, null, SummarySeverity.ERROR, MULTIPLE_STATEMENTS_ERROR_MESSAGE, false, true);
         }
 
         static DirectoryAnalysis error(String label, String errorMessage) {
-            return new DirectoryAnalysis(label, null, null, SummarySeverity.ERROR, errorMessage,
-                false, false);
+            return new DirectoryAnalysis(label, null, null, SummarySeverity.ERROR, errorMessage, false, false);
         }
-
     }
 
     @FunctionalInterface

@@ -1,14 +1,16 @@
 package io.github.yuokada.core;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import io.github.yuokada.api.AnalyzerApi;
-import io.trino.sql.parser.SqlParser;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+
 import org.junit.jupiter.api.Test;
+import io.trino.sql.parser.SqlParser;
+
+import io.github.yuokada.api.AnalyzerApi;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MemoryRegressionTest {
 
@@ -31,8 +33,9 @@ class MemoryRegressionTest {
         long after = usedMemoryBytes(runtime);
 
         long delta = Math.max(0L, after - before);
-        assertTrue(withinLimit(delta, maxBytes),
-            "Heap delta " + toMib(delta) + " MiB exceeded limit " + toMib(maxBytes) + " MiB");
+        assertTrue(
+                withinLimit(delta, maxBytes),
+                "Heap delta " + toMib(delta) + " MiB exceeded limit " + toMib(maxBytes) + " MiB");
     }
 
     @Test
@@ -46,8 +49,7 @@ class MemoryRegressionTest {
     private static List<String> generateCorpus(int count) {
         List<String> statements = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            statements.add("SELECT orderkey, custkey, totalprice FROM orders WHERE orderkey = "
-                + (i + 1));
+            statements.add("SELECT orderkey, custkey, totalprice FROM orders WHERE orderkey = " + (i + 1));
         }
         return statements;
     }

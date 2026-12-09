@@ -1,20 +1,21 @@
 package io.github.yuokada.subcommand;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * End-to-end tests for the remote validation integration in the {@code analyze} subcommand.
@@ -110,15 +111,13 @@ class AnalyzeRemoteValidationTest {
 
         assertTrue(out.contains("E001"), "E001 should appear: " + out);
         // Phase 2 should NOT have been attempted (no connection error on stderr)
-        assertFalse(err.contains("[remote-validation]"),
-            "Phase 2 should be skipped when Phase 1 has ERROR: " + err);
+        assertFalse(err.contains("[remote-validation]"), "Phase 2 should be skipped when Phase 1 has ERROR: " + err);
     }
 
     // ---- Phase 1 WARNING only + unreachable server: Phase 1 findings intact -
 
     @Test
-    void testPhase1Warning_unreachableServer_phase1FindingsReturned(
-            @TempDir Path tempDir) throws IOException {
+    void testPhase1Warning_unreachableServer_phase1FindingsReturned(@TempDir Path tempDir) throws IOException {
         Path sql = tempDir.resolve("q.sql");
         Files.writeString(sql, "SELECT * FROM t;"); // W001
 
@@ -139,8 +138,8 @@ class AnalyzeRemoteValidationTest {
         // Phase 1 findings should still be present
         assertTrue(out.contains("W001"), "W001 (Phase 1) should appear: " + out);
         // Phase 2 was attempted but failed → stderr message expected
-        assertTrue(err.contains("[remote-validation]"),
-            "Remote validation should log connection error to stderr: " + err);
+        assertTrue(
+                err.contains("[remote-validation]"), "Remote validation should log connection error to stderr: " + err);
         // No Phase 2 findings in output
         assertFalse(out.contains("E002"), "No E002 on connection failure: " + out);
         assertFalse(out.contains("E003"), "No E003 on connection failure: " + out);
@@ -151,11 +150,9 @@ class AnalyzeRemoteValidationTest {
     @Test
     void testConnectionOptions_noServerEnv_isDisabled() {
         // Skip when TRINO_SERVER is set in the environment so the test is not flaky in CI.
-        assumeTrue(System.getenv("TRINO_SERVER") == null,
-            "Skipping: TRINO_SERVER is set in the environment");
+        assumeTrue(System.getenv("TRINO_SERVER") == null, "Skipping: TRINO_SERVER is set in the environment");
 
         TrinoConnectionOptions opts = new TrinoConnectionOptions();
-        assertFalse(opts.isEnabled(),
-            "isEnabled() should be false when neither --server nor TRINO_SERVER is present");
+        assertFalse(opts.isEnabled(), "isEnabled() should be false when neither --server nor TRINO_SERVER is present");
     }
 }

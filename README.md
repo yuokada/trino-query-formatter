@@ -551,8 +551,16 @@ java -jar ... --quiet format --check query.sql
 
 ## Building
 
+Java formatting uses Spotless with Palantir Java Format.
+
 ```bash
-# Run tests (includes checkstyle)
+# Apply Java formatting
+./mvnw spotless:apply
+
+# Check Java formatting and Checkstyle
+./mvnw validate
+
+# Run tests and build verification
 ./mvnw verify
 
 # Run a single test class

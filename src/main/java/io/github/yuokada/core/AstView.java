@@ -40,6 +40,6 @@ public enum AstView {
             }
         }
         throw new IllegalArgumentException(
-            "Invalid --ast-view value: '" + value + "'. Expected: tree, outline, or raw");
+                "Invalid --ast-view value: '" + value + "'. Expected: tree, outline, or raw");
     }
 }

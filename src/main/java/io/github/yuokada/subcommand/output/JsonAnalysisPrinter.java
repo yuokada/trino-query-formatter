@@ -1,10 +1,11 @@
 package io.github.yuokada.subcommand.output;
 
+import java.io.IOException;
+
 import io.github.yuokada.core.AstView;
 import io.github.yuokada.core.QueryAnalysisResult;
 import io.github.yuokada.core.QueryAnalyzer;
 import io.github.yuokada.core.util.JsonUtil;
-import java.io.IOException;
 
 /**
  * JSON (NDJSON) printer supporting basic and full detail levels and optional AST embedding.
@@ -49,8 +50,8 @@ public final class JsonAnalysisPrinter implements AnalysisPrinter {
      * @param astView      AST display mode (TREE, OUTLINE, RAW).
      * @param astDepth     Maximum depth to display; 0 = unlimited.
      */
-    public JsonAnalysisPrinter(OutputEmitter emitter, boolean basicDetails, boolean showAst,
-        int astLimit, AstView astView, int astDepth) {
+    public JsonAnalysisPrinter(
+            OutputEmitter emitter, boolean basicDetails, boolean showAst, int astLimit, AstView astView, int astDepth) {
         this.emitter = emitter;
         this.basicDetails = basicDetails;
         this.showAst = showAst;
@@ -60,19 +61,16 @@ public final class JsonAnalysisPrinter implements AnalysisPrinter {
     }
 
     @Override
-    public void printStatement(QueryAnalysisResult result, Integer queryId, String originalSql)
-        throws IOException {
+    public void printStatement(QueryAnalysisResult result, Integer queryId, String originalSql) throws IOException {
         String json;
         if (basicDetails) {
-            String ast = showAst
-                ? JsonUtil.escape(limitAst(QueryAnalyzer.dumpAst(originalSql, astView, astDepth)))
-                : null;
+            String ast =
+                    showAst ? JsonUtil.escape(limitAst(QueryAnalyzer.dumpAst(originalSql, astView, astDepth))) : null;
             json = buildBasicJson(result, ast);
         } else {
             json = result.toJson();
             if (showAst) {
-                String ast = JsonUtil.escape(
-                    limitAst(QueryAnalyzer.dumpAst(originalSql, astView, astDepth)));
+                String ast = JsonUtil.escape(limitAst(QueryAnalyzer.dumpAst(originalSql, astView, astDepth)));
                 if (json.startsWith("{")) {
                     String body = json.substring(1);
                     json = "{\"ast\":\"" + ast + "\"," + body;
@@ -93,9 +91,7 @@ public final class JsonAnalysisPrinter implements AnalysisPrinter {
         if (astOrNull != null) {
             sb.append("\"ast\":\"").append(astOrNull).append("\",");
         }
-        sb.append("\"queryType\":\"")
-            .append(JsonUtil.escape(r.getQueryType()))
-            .append("\",");
+        sb.append("\"queryType\":\"").append(JsonUtil.escape(r.getQueryType())).append("\",");
         sb.append("\"catalogs\":[");
         boolean first = true;
         for (String c : r.getCatalogs()) {
@@ -107,8 +103,10 @@ public final class JsonAnalysisPrinter implements AnalysisPrinter {
         }
         sb.append(']');
         if (r.getParseError() != null) {
-            sb.append(',').append("\"parseError\":\"")
-                .append(JsonUtil.escape(r.getParseError())).append("\"");
+            sb.append(',')
+                    .append("\"parseError\":\"")
+                    .append(JsonUtil.escape(r.getParseError()))
+                    .append("\"");
         }
         sb.append('}');
         return sb.toString();
@@ -123,5 +121,4 @@ public final class JsonAnalysisPrinter implements AnalysisPrinter {
         }
         return s.substring(0, astLimit) + "\n... (truncated)";
     }
-
 }

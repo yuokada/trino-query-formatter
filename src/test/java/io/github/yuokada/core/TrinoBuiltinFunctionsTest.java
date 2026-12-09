@@ -1,9 +1,9 @@
 package io.github.yuokada.core;
 
+import org.junit.jupiter.api.Test;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.Test;
 
 /**
  * Tests for {@link TrinoBuiltinFunctions}.
@@ -115,7 +115,6 @@ class TrinoBuiltinFunctionsTest {
 
     @Test
     void testAllBuiltinsIsNonEmpty() {
-        assertFalse(TrinoBuiltinFunctions.allBuiltins().isEmpty(),
-            "Built-in catalog should not be empty");
+        assertFalse(TrinoBuiltinFunctions.allBuiltins().isEmpty(), "Built-in catalog should not be empty");
     }
 }

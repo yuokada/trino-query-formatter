@@ -1,9 +1,5 @@
 package io.github.yuokada.subcommand;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -11,10 +7,15 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for Analyze subcommand JSON and AST behaviors.
@@ -54,8 +55,8 @@ class AnalyzeJsonAstTest {
         assertEquals(1, exitCode);
         assertEquals("", outContent.toString(StandardCharsets.UTF_8).strip());
         assertEquals(
-            "analyze supports exactly one query; found multiple statements",
-            errContent.toString(StandardCharsets.UTF_8).strip());
+                "analyze supports exactly one query; found multiple statements",
+                errContent.toString(StandardCharsets.UTF_8).strip());
     }
 
     @Test
@@ -173,8 +174,7 @@ class AnalyzeJsonAstTest {
     @Test
     void testAstView_outline(@TempDir Path tempDir) throws IOException {
         Path sqlFile = tempDir.resolve("outline.sql");
-        Files.writeString(sqlFile,
-            "SELECT id, name FROM catalog1.s.orders WHERE id > 1 LIMIT 10;");
+        Files.writeString(sqlFile, "SELECT id, name FROM catalog1.s.orders WHERE id > 1 LIMIT 10;");
 
         Analyze analyze = new Analyze();
         analyze.setSqlFile(sqlFile.toString());
@@ -221,16 +221,16 @@ class AnalyzeJsonAstTest {
         int exitCode = analyze.call();
 
         assertEquals(2, exitCode, "Invalid --ast-view should exit ERROR (2)");
-        assertTrue(errContent.toString().contains("Invalid --ast-view"),
-            "Error message should be on stderr: " + errContent);
+        assertTrue(
+                errContent.toString().contains("Invalid --ast-view"),
+                "Error message should be on stderr: " + errContent);
     }
 
     @Test
     void testAstDepth_limits_output(@TempDir Path tempDir) throws IOException {
         Path sqlFile = tempDir.resolve("depth.sql");
         // A nested query will produce many levels; depth=2 should truncate
-        Files.writeString(sqlFile,
-            "SELECT id FROM (SELECT id FROM catalog1.s.t) sub WHERE id > 0;");
+        Files.writeString(sqlFile, "SELECT id FROM (SELECT id FROM catalog1.s.t) sub WHERE id > 0;");
 
         Analyze analyze = new Analyze();
         analyze.setSqlFile(sqlFile.toString());
@@ -247,8 +247,7 @@ class AnalyzeJsonAstTest {
     @Test
     void testAstView_outline_withCte(@TempDir Path tempDir) throws IOException {
         Path sqlFile = tempDir.resolve("cte.sql");
-        Files.writeString(sqlFile,
-            "WITH cte AS (SELECT id FROM base) SELECT id FROM cte;");
+        Files.writeString(sqlFile, "WITH cte AS (SELECT id FROM base) SELECT id FROM cte;");
 
         Analyze analyze = new Analyze();
         analyze.setSqlFile(sqlFile.toString());

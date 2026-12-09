@@ -1,9 +1,5 @@
 package io.github.yuokada.subcommand;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -11,10 +7,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FormatDirectoryModeTest {
 
@@ -91,8 +92,7 @@ class FormatDirectoryModeTest {
         int exit = format.call();
 
         assertEquals(2, exit);
-        assertTrue(errContent.toString(StandardCharsets.UTF_8)
-            .contains("--dir mode requires --check or --diff"));
+        assertTrue(errContent.toString(StandardCharsets.UTF_8).contains("--dir mode requires --check or --diff"));
     }
 
     @Test
@@ -134,9 +134,7 @@ class FormatDirectoryModeTest {
         int exit = format.call();
 
         return new RunResult(
-            exit,
-            outContent.toString(StandardCharsets.UTF_8),
-            errContent.toString(StandardCharsets.UTF_8));
+                exit, outContent.toString(StandardCharsets.UTF_8), errContent.toString(StandardCharsets.UTF_8));
     }
 
     private RunResult runDirectoryDiff(Path dir, int parallelism) throws IOException {
@@ -150,11 +148,8 @@ class FormatDirectoryModeTest {
         int exit = format.call();
 
         return new RunResult(
-            exit,
-            outContent.toString(StandardCharsets.UTF_8),
-            errContent.toString(StandardCharsets.UTF_8));
+                exit, outContent.toString(StandardCharsets.UTF_8), errContent.toString(StandardCharsets.UTF_8));
     }
 
-    private record RunResult(int exitCode, String stdout, String stderr) {
-    }
+    private record RunResult(int exitCode, String stdout, String stderr) {}
 }
