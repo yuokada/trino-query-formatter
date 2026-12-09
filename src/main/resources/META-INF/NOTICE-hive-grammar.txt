@@ -1,0 +1,7 @@
+The HiveQL grammar and its generated Java sources include work licensed to
+the Apache Software Foundation under the Apache License, Version 2.0.
+
+Grammar source (ANTLR grammars-v4, Hive v4):
+https://github.com/antlr/grammars-v4/tree/390540080ace0921b04cb51532f9c1e9aec7ebb9/sql/hive/v4
+
+No local modifications to the upstream grammar files.

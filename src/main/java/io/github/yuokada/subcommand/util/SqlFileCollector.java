@@ -26,15 +26,20 @@ public final class SqlFileCollector {
      * @throws IOException when traversal fails
      */
     public static List<Path> collect(String dirPath, List<String> excludes) throws IOException {
+        return collect(dirPath, excludes, false);
+    }
+
+    /** Collects SQL files, optionally including HiveQL files. */
+    public static List<Path> collect(String dirPath, List<String> excludes, boolean includeHive) throws IOException {
         Path baseDir = Path.of(dirPath);
         List<PathMatcher> excludeMatchers = buildMatchers(excludes);
         List<Path> files = new ArrayList<>();
         try (Stream<Path> walk = Files.walk(baseDir)) {
             walk.filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName()
-                            .toString()
-                            .toLowerCase(Locale.ROOT)
-                            .endsWith(".sql"))
+                    .filter(path -> {
+                        String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+                        return name.endsWith(".sql") || (includeHive && name.endsWith(".hql"));
+                    })
                     .filter(path -> !matchesAny(path, baseDir, excludeMatchers))
                     .sorted()
                     .forEach(files::add);

@@ -117,6 +117,25 @@
     <build>
         <plugins>
             <plugin>
+                <groupId>org.antlr</groupId>
+                <artifactId>antlr4-maven-plugin</artifactId>
+                <version>4.13.2</version>
+                <configuration>
+                    <arguments>
+                        <argument>-package</argument>
+                        <argument>io.github.yuokada.core.hive.grammar</argument>
+                    </arguments>
+                    <listener>false</listener>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>antlr4</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>${quarkus.platform.group-id}</groupId>
                 <artifactId>quarkus-maven-plugin</artifactId>
                 <version>${quarkus.platform.version}</version>
@@ -180,6 +199,8 @@
                                 <include>io/github/yuokada/core/**</include>
                                 <include>io/github/yuokada/config/**</include>
                                 <include>io/github/yuokada/VersionMetadata*</include>
+                                <include>META-INF/LICENSE-hive-grammar.txt</include>
+                                <include>META-INF/NOTICE-hive-grammar.txt</include>
                             </includes>
                         </configuration>
                     </execution>
