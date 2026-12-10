@@ -2,6 +2,7 @@ package io.github.yuokada.subcommand;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -32,6 +33,7 @@ import io.github.yuokada.core.ExitCodes;
 import io.github.yuokada.core.KeywordCaseTransformer;
 import io.github.yuokada.core.KeywordCaseTransformer.KeywordCase;
 import io.github.yuokada.core.UnifiedDiff;
+import io.github.yuokada.core.hive.HiveFormatter;
 import io.github.yuokada.subcommand.output.OutputEmitter;
 import io.github.yuokada.subcommand.util.SqlFileCollector;
 import io.github.yuokada.subcommand.util.SqlInput;
@@ -76,7 +78,7 @@ public class Format implements Callable<Integer> {
      */
     @CommandLine.Option(
             names = {"--dir"},
-            description = "Process every *.sql file recursively under this directory.")
+            description = "Process *.sql files recursively (also *.hql in Hive mode).")
     private String dirPath;
 
     /**
@@ -121,6 +123,17 @@ public class Format implements Callable<Integer> {
             description = "Show unified diff of formatting changes; exit 1 if not already formatted.")
     private boolean diff;
 
+    private enum Dialect {
+        trino,
+        hive
+    }
+
+    @CommandLine.Option(
+            names = "--dialect",
+            defaultValue = "trino",
+            description = "SQL dialect: ${COMPLETION-CANDIDATES} (default: ${DEFAULT-VALUE}).")
+    private Dialect dialect = Dialect.trino;
+
     /**
      * SQL keyword case mode. One of {@code upper} (default), {@code lower}, or {@code keep}.
      */
@@ -158,6 +171,15 @@ public class Format implements Callable<Integer> {
 
     @Override
     public Integer call() throws IOException {
+        try {
+            return runFormat();
+        } catch (HiveFormatter.FormatException e) {
+            System.err.println("Error: " + e.getMessage());
+            return ExitCodes.ERROR;
+        }
+    }
+
+    private Integer runFormat() throws IOException {
         try {
             applyConfigDefaults();
         } catch (ConfigException e) {
@@ -205,6 +227,10 @@ public class Format implements Callable<Integer> {
             System.err.println("Formatting: " + sourceName);
         }
 
+        if (this.dialect == Dialect.hive) {
+            return emitHiveScript(isStdin, sourceName, kc);
+        }
+
         try (OutputEmitter emitter = new OutputEmitter(this.outputPath)) {
             int[] count = {0};
             if (isStdin) {
@@ -224,6 +250,19 @@ public class Format implements Callable<Integer> {
             }
             if (isVerbose()) {
                 System.err.println("Formatted " + count[0] + " statement(s): " + sourceName);
+            }
+        }
+        return ExitCodes.OK;
+    }
+
+    private int emitHiveScript(boolean stdin, String source, KeywordCase keywordCase) throws IOException {
+        String sql =
+                stdin ? new String(System.in.readAllBytes(), StandardCharsets.UTF_8) : SqlInput.readFileUtf8(source);
+        List<String> statements = HiveFormatter.format(sql, source, keywordCase, this.indentSize);
+        try (OutputEmitter emitter = new OutputEmitter(this.outputPath)) {
+            for (String statement : statements) {
+                warnLongLines(statement, source);
+                emitter.emit(statement);
             }
         }
         return ExitCodes.OK;
@@ -286,7 +325,11 @@ public class Format implements Callable<Integer> {
         }
 
         Path baseDir = Path.of(this.dirPath).toAbsolutePath().normalize();
-        List<Path> files = SqlFileCollector.collect(this.dirPath, this.excludePatterns);
+        if (this.dialect == Dialect.hive && this.indentSize < 1) {
+            System.err.println("--indent-size must be >= 1, got: " + this.indentSize);
+            return ExitCodes.ERROR;
+        }
+        List<Path> files = SqlFileCollector.collect(this.dirPath, this.excludePatterns, this.dialect == Dialect.hive);
         int[] counts = new int[3];
         processDirectoryFiles(baseDir, files, kc, result -> {
             if (!result.stdout().isEmpty()) {
@@ -455,6 +498,11 @@ public class Format implements Callable<Integer> {
     }
 
     private String formattedFile(String path, KeywordCase kc) throws IOException {
+        if (this.dialect == Dialect.hive) {
+            return normalizeNewlines(String.join(
+                            "\n", HiveFormatter.format(SqlInput.readFileUtf8(path), path, kc, this.indentSize)))
+                    .stripTrailing();
+        }
         StringBuilder formatted = new StringBuilder();
         SqlInput.forEachStatementFromFile(path, stmt -> {
             formatted.append(formatStatement(stmt, kc)).append(";\n");
