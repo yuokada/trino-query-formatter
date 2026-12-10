@@ -236,7 +236,9 @@ public class Format implements Callable<Integer> {
     private DialectFormatter selectFormatter(KeywordCase keywordCase) {
         return switch (this.dialect) {
             case trino -> DialectFormatter.trino(keywordCase, this.indentSize);
-            case hive -> DialectFormatter.hive(keywordCase, this.indentSize);
+            case hive ->
+                DialectFormatter.hive(
+                        keywordCase, this.indentSize, this.outputPath == null || this.outputPath.isEmpty());
         };
     }
 

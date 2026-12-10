@@ -1,6 +1,8 @@
 package io.github.yuokada.subcommand;
 
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -38,8 +40,22 @@ interface DialectFormatter {
         };
     }
 
-    static DialectFormatter hive(KeywordCase keywordCase, int indentSize) {
+    static DialectFormatter hive(KeywordCase keywordCase, int indentSize, boolean streamStdin) {
         return (sourceName, stdin) -> {
+            if (stdin && streamStdin) {
+                return output -> HiveFormatter.formatStreaming(
+                        new InputStreamReader(System.in, StandardCharsets.UTF_8),
+                        sourceName,
+                        keywordCase,
+                        indentSize,
+                        statement -> {
+                            try {
+                                output.accept(statement);
+                            } catch (IOException e) {
+                                throw new UncheckedIOException(e);
+                            }
+                        });
+            }
             String sql = stdin
                     ? new String(System.in.readAllBytes(), StandardCharsets.UTF_8)
                     : SqlInput.readFileUtf8(sourceName);

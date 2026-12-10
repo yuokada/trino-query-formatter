@@ -1,5 +1,7 @@
 package io.github.yuokada.core.hive;
 
+import java.io.IOException;
+import java.io.Reader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -7,16 +9,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import org.antlr.v4.runtime.BaseErrorListener;
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonToken;
+import org.antlr.v4.runtime.CommonTokenFactory;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.ListTokenSource;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.RecognitionException;
 import org.antlr.v4.runtime.Recognizer;
 import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.UnbufferedCharStream;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
@@ -54,6 +60,32 @@ public final class HiveFormatter {
 
     /** Formats all statements before the caller writes any output. */
     public static List<String> format(String sql, String source, KeywordCase keywordCase, int indentSize) {
+        List<String> formatted = new ArrayList<>();
+        format(new HiveLexer(CharStreams.fromString(sql)), source, keywordCase, indentSize, formatted::add);
+        return formatted;
+    }
+
+    /** Formats and emits statements as they are read. The caller owns the reader. */
+    public static void formatStreaming(
+            Reader input, String source, KeywordCase keywordCase, int indentSize, Consumer<String> output)
+            throws IOException {
+        try {
+            CharStream stream = new UnbufferedCharStream(input);
+            HiveLexer lexer = new HiveLexer(stream);
+            // The lexer can no longer retrieve the text once it advances past a token.
+            lexer.setTokenFactory(new CommonTokenFactory(true));
+            format(lexer, source, keywordCase, indentSize, output);
+        } catch (RuntimeException e) {
+            // UnbufferedCharStream wraps read failures in a RuntimeException.
+            if (e.getCause() instanceof IOException failure) {
+                throw failure;
+            }
+            throw e;
+        }
+    }
+
+    private static void format(
+            HiveLexer lexer, String source, KeywordCase keywordCase, int indentSize, Consumer<String> output) {
         BaseErrorListener errors = new BaseErrorListener() {
             @Override
             public void syntaxError(
@@ -66,25 +98,23 @@ public final class HiveFormatter {
                 throw new FormatException(source + ":" + line + ":" + (column + 1) + ": " + message);
             }
         };
-        HiveLexer lexer = new HiveLexer(CharStreams.fromString(sql));
         lexer.removeErrorListeners();
         lexer.addErrorListener(errors);
 
-        List<String> formatted = new ArrayList<>();
         List<Token> statement = new ArrayList<>();
         while (true) {
             Token token = lexer.nextToken();
             if (token.getType() == HiveLexer.SEMICOLON || token.getType() == Token.EOF) {
                 String result = formatStatement(statement, errors, keywordCase, indentSize);
                 if (!result.isEmpty()) {
-                    formatted.add(result);
+                    output.accept(result);
                 }
                 statement.clear();
             } else {
                 statement.add(token);
             }
             if (token.getType() == Token.EOF) {
-                return formatted;
+                return;
             }
         }
     }
