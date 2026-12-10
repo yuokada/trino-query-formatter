@@ -12,7 +12,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.yuokada.api.FormatterApi;
 import io.github.yuokada.core.ExitCodes;
+import io.github.yuokada.core.KeywordCaseTransformer.KeywordCase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -32,6 +34,29 @@ class FormatTest {
     @AfterEach
     public void restoreStreams() {
         System.setOut(originalOut);
+    }
+
+    @Test
+    void preservesTrinoFormattingInCliAndApi(@TempDir Path tempDir) throws IOException {
+        String sql = "sElEcT id, /* keep this */ name FrOm customers";
+        String expected = """
+            sElEcT
+                id
+            , name /* keep this */
+            FrOm
+                customers
+            """;
+        Path input = tempDir.resolve("query.sql");
+        Files.writeString(input, sql + ";");
+
+        Format format = new Format();
+        format.setSqlFile(input.toString());
+        format.setKeywordCase("keep");
+        format.setIndentSize(4);
+
+        assertEquals(ExitCodes.OK, format.call());
+        assertEquals(expected + ";" + System.lineSeparator(), outContent.toString(StandardCharsets.UTF_8));
+        assertEquals(expected, FormatterApi.formatStatement(sql, KeywordCase.KEEP, 4));
     }
 
     @Test
