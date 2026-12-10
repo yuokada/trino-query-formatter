@@ -21,25 +21,19 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.ParentCommand;
 import picocli.CommandLine.Spec;
-import io.trino.sql.parser.SqlParser;
-import io.trino.sql.tree.Statement;
 
 import io.github.yuokada.EntryCommand;
+import io.github.yuokada.api.FormatterApi;
 import io.github.yuokada.config.ConfigException;
 import io.github.yuokada.config.FormatConfig;
 import io.github.yuokada.config.LoadedProjectConfig;
-import io.github.yuokada.core.CommentPreservingFormatter;
 import io.github.yuokada.core.ExitCodes;
-import io.github.yuokada.core.KeywordCaseTransformer;
 import io.github.yuokada.core.KeywordCaseTransformer.KeywordCase;
 import io.github.yuokada.core.UnifiedDiff;
 import io.github.yuokada.core.hive.HiveFormatter;
 import io.github.yuokada.subcommand.output.OutputEmitter;
 import io.github.yuokada.subcommand.util.SqlFileCollector;
 import io.github.yuokada.subcommand.util.SqlInput;
-
-import static com.google.common.base.Preconditions.checkState;
-import static io.trino.sql.SqlFormatter.formatSql;
 
 /**
  * Subcommand that formats one or more SQL statements.
@@ -61,11 +55,6 @@ public class Format implements Callable<Integer> {
      */
     @Spec
     private CommandSpec spec;
-
-    /**
-     * Shared SQL parser instance.
-     */
-    private static final SqlParser SQL_PARSER = new SqlParser();
 
     /**
      * Input file path. Use {@code -} to read from stdin.
@@ -235,14 +224,14 @@ public class Format implements Callable<Integer> {
             int[] count = {0};
             if (isStdin) {
                 SqlInput.forEachStatementFromStdin((idx, stmt) -> {
-                    String result = formatStatement(stmt, kc);
+                    String result = FormatterApi.formatStatement(stmt, kc, this.indentSize);
                     warnLongLines(result, sourceName);
                     emitter.emit(result + ";");
                     count[0]++;
                 });
             } else {
                 SqlInput.forEachStatementFromFile(this.sqlFile, stmt -> {
-                    String result = formatStatement(stmt, kc);
+                    String result = FormatterApi.formatStatement(stmt, kc, this.indentSize);
                     warnLongLines(result, sourceName);
                     emitter.emit(result + ";");
                     count[0]++;
@@ -505,7 +494,9 @@ public class Format implements Callable<Integer> {
         }
         StringBuilder formatted = new StringBuilder();
         SqlInput.forEachStatementFromFile(path, stmt -> {
-            formatted.append(formatStatement(stmt, kc)).append(";\n");
+            formatted
+                    .append(FormatterApi.formatStatement(stmt, kc, this.indentSize))
+                    .append(";\n");
         });
         return normalizeNewlines(formatted.toString()).stripTrailing();
     }
@@ -519,67 +510,6 @@ public class Format implements Callable<Integer> {
      */
     private static String normalizeNewlines(String input) {
         return input.replace("\r\n", "\n").replace("\r", "\n");
-    }
-
-    /**
-     * Formats a single SQL statement, applying keyword-case and indent-size transformations,
-     * and re-inserting inline and block comments from the original SQL.
-     *
-     * <p>Pipeline:
-     * <ol>
-     *   <li>Strip comments → parse → Trino-format (uppercase, 2-space indent)</li>
-     *   <li>Apply keyword-case transformation</li>
-     *   <li>Re-insert comments from original SQL</li>
-     *   <li>Apply indent-size scaling</li>
-     * </ol>
-     *
-     * @param sql the SQL statement to format (without delimiter)
-     * @param kc  the keyword case mode
-     * @return the formatted SQL statement
-     */
-    private String formatStatement(String sql, KeywordCase kc) {
-        String cleanSql = CommentPreservingFormatter.stripComments(sql);
-        Statement statement = SQL_PARSER.createStatement(cleanSql);
-        String formattedSql = formatSql(statement);
-        checkState(
-                statement.equals(SQL_PARSER.createStatement(formattedSql)), "Formatted SQL is different than original");
-        String cased = KeywordCaseTransformer.transform(formattedSql, sql, kc);
-        String withComments = CommentPreservingFormatter.reinsert(cased, sql);
-        return applyIndentSize(withComments, this.indentSize);
-    }
-
-    /**
-     * Rescales the leading indentation of each line from Trino's 2-space baseline
-     * to the requested indent size.
-     *
-     * <p>Only leading spaces are affected; other whitespace and content are unchanged.
-     * Lines whose leading-space count is not a multiple of 2 retain their original indent.
-     *
-     * @param sql  the SQL string with 2-space indentation
-     * @param size the desired number of spaces per indentation level
-     * @return the SQL string with rescaled indentation
-     */
-    private static String applyIndentSize(String sql, int size) {
-        if (size == 2) {
-            return sql;
-        }
-        String[] lines = sql.split("\n", -1);
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i];
-            int spaces = 0;
-            while (spaces < line.length() && line.charAt(spaces) == ' ') {
-                spaces++;
-            }
-            int level = spaces / 2;
-            int remainder = spaces % 2;
-            String rest = line.substring(spaces);
-            sb.append(" ".repeat(size * level + remainder)).append(rest);
-            if (i < lines.length - 1) {
-                sb.append("\n");
-            }
-        }
-        return sb.toString();
     }
 
     /**
