@@ -1,11 +1,14 @@
 package io.github.yuokada.subcommand;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +37,51 @@ class FormatTest {
     @AfterEach
     public void restoreStreams() {
         System.setOut(originalOut);
+    }
+
+    @Test
+    void streamsTrinoStdinAndPreservesFileDelimiterRules(@TempDir Path tempDir) throws IOException {
+        String complete = "select 1\\G\n";
+        String script = complete + "select 2";
+        String firstOutput = "SELECT 1\n\n;" + System.lineSeparator();
+        AtomicBoolean readSecondChunk = new AtomicBoolean();
+        InputStream originalIn = System.in;
+        try {
+            System.setIn(new ByteArrayInputStream(script.getBytes(StandardCharsets.UTF_8)) {
+                @Override
+                public synchronized int read(byte[] bytes, int offset, int length) {
+                    if (this.pos < complete.length()) {
+                        return super.read(bytes, offset, Math.min(length, complete.length() - this.pos));
+                    }
+                    if (!readSecondChunk.getAndSet(true)) {
+                        assertEquals(firstOutput, outContent.toString(StandardCharsets.UTF_8));
+                    }
+                    return super.read(bytes, offset, length);
+                }
+
+                @Override
+                public synchronized int available() {
+                    return 0;
+                }
+            });
+            Format format = new Format();
+            format.setSqlFile("-");
+            assertEquals(ExitCodes.OK, format.call());
+            assertTrue(readSecondChunk.get(), "The formatter must read stdin incrementally");
+            assertEquals(
+                    firstOutput + "SELECT 2\n\n;" + System.lineSeparator(),
+                    outContent.toString(StandardCharsets.UTF_8));
+        } finally {
+            System.setIn(originalIn);
+        }
+
+        outContent.reset();
+        Path input = tempDir.resolve("query.sql");
+        Files.writeString(input, script);
+        Format format = new Format();
+        format.setSqlFile(input.toString());
+        assertEquals(ExitCodes.OK, format.call());
+        assertEquals(firstOutput, outContent.toString(StandardCharsets.UTF_8));
     }
 
     @Test
