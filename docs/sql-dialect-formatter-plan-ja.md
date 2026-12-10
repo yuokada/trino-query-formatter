@@ -21,8 +21,8 @@
 
 ## 3. 公開 API と解析の互換性を確認する
 
-- [ ] `FormatterApi.formatStatement` と `applyIndentSize` の公開シグネチャを維持する。単文整形の戻り値には引き続き末尾のセミコロンを付けない。
-- [ ] `analyze`、JSON-RPC の `format` と `analyze`、`benchmark` が従来どおり Trino を使うことを確認する。CLI 内部の方言選択が公開 API の呼び出しに影響しないことを検証する。
-- [ ] 既存の API 利用箇所を確認し、`./mvnw verify` を実行する。
+- [x] `FormatterApi.formatStatement` と `applyIndentSize` の公開シグネチャを維持する。単文整形の戻り値には引き続き末尾のセミコロンを付けない。
+- [x] `analyze`、JSON-RPC の `format` と `analyze`、`benchmark` が従来どおり Trino を使うことを確認する。CLI 内部の方言選択が公開 API の呼び出しに影響しないことを検証する。
+- [x] 既存の API 利用箇所を確認し、`./mvnw verify` を実行する。
 
 **完了条件**　既存の CLI と公開 API の呼び出し方が維持され、通常の検証が通る。

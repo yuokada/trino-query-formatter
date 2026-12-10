@@ -28,9 +28,9 @@ class BenchmarkTest {
     }
 
     @Test
-    void benchmark_runsAndPrintsMetrics() {
+    void benchmarkFormatsAndAnalyzesTrinoSql() {
         int exit = EntryCommand.newCommandLine()
-                .execute("benchmark", "--segments", "5", "--warmup", "0", "--iterations", "1", "--mode", "format");
+                .execute("benchmark", "--segments", "5", "--warmup", "0", "--iterations", "1", "--mode", "both");
 
         String out = outContent.toString();
         assertEquals(0, exit);
