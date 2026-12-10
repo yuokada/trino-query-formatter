@@ -26,4 +26,6 @@ Java は既存コードに合わせて 4 スペースでインデントします
 
 ## コミットとプルリクエスト
 
+Git worktree を追加するときは、リポジトリのルート直下にある `wt/` に作成してください。例として、ルートから `git worktree add wt/feature-name feature-name` を実行すると、既存の `feature-name` ブランチを展開できます。
+
 コミット件名は、履歴にある `Add project config file support` のように短い英語の命令形で書きます。PR には変更目的、影響範囲、実行したテスト、関連 Issue があればそのリンクを記載してください。CLI の挙動を変える場合は実行コマンドと出力例を添え、マージ前に GitHub Actions の Maven チェックが通ることを確認してください。
