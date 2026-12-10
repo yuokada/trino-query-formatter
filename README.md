@@ -3,6 +3,11 @@
 A CLI tool for formatting and analyzing Trino SQL queries, built with Java 17,
 Quarkus, Picocli, and the `trino-parser`/`trino-cli` libraries.
 
+Maven generates the Trino lexer and parser from the vendored Trino 435 ANTLR
+grammars in `src/main/antlr4/io/trino/grammar/`. When updating `trino.version`,
+update those grammars and `src/main/java/io/trino/grammar/sql/SqlKeywords.java`
+from the same Trino release. See the [Trino grammar notice](src/main/resources/META-INF/NOTICE-trino-grammar.txt) for the upstream sources.
+
 ## Quick start
 
 ```bash

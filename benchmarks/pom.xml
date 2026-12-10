@@ -11,7 +11,6 @@
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <jmh.version>1.37</jmh.version>
-        <trino.version>435</trino.version>
     </properties>
 
     <dependencies>
@@ -20,16 +19,6 @@
             <artifactId>trino-query-formatter</artifactId>
             <version>${project.version}</version>
             <classifier>core</classifier>
-        </dependency>
-        <dependency>
-            <groupId>io.trino</groupId>
-            <artifactId>trino-parser</artifactId>
-            <version>${trino.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>io.trino</groupId>
-            <artifactId>trino-cli</artifactId>
-            <version>${trino.version}</version>
         </dependency>
         <dependency>
             <groupId>org.jboss.logging</groupId>
