@@ -21,7 +21,9 @@
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <git-commit-id-plugin.version>10.0.1</git-commit-id-plugin.version>
         <!-- App specific properties -->
+        <!-- Keep in sync with src/main/antlr4/io/trino/grammar. -->
         <trino.version>435</trino.version>
+        <antlr4.version>4.13.2</antlr4.version>
     </properties>
 
     <scm>
@@ -80,6 +82,13 @@
             <groupId>io.trino</groupId>
             <artifactId>trino-parser</artifactId>
             <version>${trino.version}</version>
+            <exclusions>
+                <!-- Supply the matching grammar classes from this build. -->
+                <exclusion>
+                    <groupId>io.trino</groupId>
+                    <artifactId>trino-grammar</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>io.trino</groupId>
@@ -94,6 +103,7 @@
         <dependency>
             <groupId>org.antlr</groupId>
             <artifactId>antlr4-runtime</artifactId>
+            <version>${antlr4.version}</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
@@ -119,19 +129,36 @@
             <plugin>
                 <groupId>org.antlr</groupId>
                 <artifactId>antlr4-maven-plugin</artifactId>
-                <version>4.13.2</version>
-                <configuration>
-                    <arguments>
-                        <argument>-package</argument>
-                        <argument>io.github.yuokada.core.hive.grammar</argument>
-                    </arguments>
-                    <listener>false</listener>
-                </configuration>
+                <version>${antlr4.version}</version>
                 <executions>
                     <execution>
+                        <id>generate-hive-grammar</id>
                         <goals>
                             <goal>antlr4</goal>
                         </goals>
+                        <configuration>
+                            <includes>
+                                <include>Hive*.g4</include>
+                            </includes>
+                            <arguments>
+                                <argument>-package</argument>
+                                <argument>io.github.yuokada.core.hive.grammar</argument>
+                            </arguments>
+                            <listener>false</listener>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>generate-trino-grammar</id>
+                        <goals>
+                            <goal>antlr4</goal>
+                        </goals>
+                        <configuration>
+                            <includes>
+                                <include>io/trino/grammar/**/*.g4</include>
+                            </includes>
+                            <outputDirectory>${project.build.directory}/generated-sources/trino-antlr4</outputDirectory>
+                            <visitor>true</visitor>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
@@ -202,8 +229,11 @@
                                 <include>io/github/yuokada/core/**</include>
                                 <include>io/github/yuokada/config/**</include>
                                 <include>io/github/yuokada/VersionMetadata*</include>
+                                <include>io/trino/grammar/**</include>
                                 <include>META-INF/LICENSE-hive-grammar.txt</include>
                                 <include>META-INF/NOTICE-hive-grammar.txt</include>
+                                <include>META-INF/LICENSE-trino-grammar.txt</include>
+                                <include>META-INF/NOTICE-trino-grammar.txt</include>
                             </includes>
                         </configuration>
                     </execution>

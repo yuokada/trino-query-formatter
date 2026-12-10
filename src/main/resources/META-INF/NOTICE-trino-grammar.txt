@@ -1,0 +1,8 @@
+The Trino grammars, their generated sources, and the SqlKeywords helper are
+licensed under the Apache License, Version 2.0.
+
+Upstream Trino 435 sources:
+https://github.com/trinodb/trino/tree/c11e77e08431999ec80c636224889ddcf8d6267d/core/trino-grammar
+
+The grammar files are unmodified. SqlKeywords has been reformatted and documented
+to match this repository's Java conventions.
