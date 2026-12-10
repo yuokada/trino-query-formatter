@@ -57,6 +57,10 @@ grammar and preserves comments, hints, quoted identifiers, and literal text.
 Formatting rules cover SELECT, CTEs, joins, LATERAL VIEW, and INSERT OVERWRITE.
 Other parsed statements receive basic whitespace and keyword formatting.
 HiveQL scripts use semicolons and may omit the final semicolon on input.
+When reading from stdin and writing to stdout, HiveQL emits each successfully
+formatted statement as it becomes available. If a later statement fails, any
+output already written to stdout remains. With `--output`, HiveQL validates and
+formats the whole script before opening the output file.
 
 ### Before / After example
 

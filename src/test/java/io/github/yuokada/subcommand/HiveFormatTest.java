@@ -1,8 +1,11 @@
 package io.github.yuokada.subcommand;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintStream;
+import java.io.SequenceInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -76,6 +79,68 @@ class HiveFormatTest {
         assertTrue(formatted.contains("s.`select`"), formatted);
         assertTrue(formatted.contains("\nlateral view explode"), formatted);
         assertEquals(ExitCodes.OK, execute(output.toString(), "--keyword-case", "lower", "--check"));
+    }
+
+    @Test
+    void streamsCompleteStatementsBeforeReadingEof() {
+        String first = "select 'a;\n雪😀' /* a;\nb */ from `t;name`;\n";
+        String expected = "SELECT 'a;\n雪😀' /* a;\nb */\nFROM `t;name`;" + System.lineSeparator();
+        ByteArrayOutputStream stdout = new ByteArrayOutputStream();
+        InputStream subsequentInput = new ByteArrayInputStream("select 2".getBytes(StandardCharsets.UTF_8)) {
+            @Override
+            public synchronized int read(byte[] bytes, int offset, int length) {
+                assertEquals(expected, stdout.toString(StandardCharsets.UTF_8));
+                return super.read(bytes, offset, length);
+            }
+        };
+        InputStream originalIn = System.in;
+        PrintStream originalOut = System.out;
+        try (PrintStream capture = new PrintStream(stdout, true, StandardCharsets.UTF_8)) {
+            System.setIn(new SequenceInputStream(
+                    new ByteArrayInputStream(first.getBytes(StandardCharsets.UTF_8)), subsequentInput));
+            System.setOut(capture);
+            assertEquals(ExitCodes.OK, execute("-"));
+            assertEquals(expected + "SELECT 2;" + System.lineSeparator(), stdout.toString(StandardCharsets.UTF_8));
+        } finally {
+            System.setIn(originalIn);
+            System.setOut(originalOut);
+        }
+    }
+
+    @Test
+    void keepsEarlierStdoutAndReportsScriptLocationWhenLaterStatementFails() {
+        ByteArrayOutputStream stdout = new ByteArrayOutputStream();
+        ByteArrayOutputStream stderr = new ByteArrayOutputStream();
+        InputStream originalIn = System.in;
+        PrintStream originalOut = System.out;
+        PrintStream originalErr = System.err;
+        try (PrintStream captureOut = new PrintStream(stdout, true, StandardCharsets.UTF_8);
+                PrintStream captureErr = new PrintStream(stderr, true, StandardCharsets.UTF_8)) {
+            System.setIn(new ByteArrayInputStream("select 1;\nselect from;".getBytes(StandardCharsets.UTF_8)));
+            System.setOut(captureOut);
+            System.setErr(captureErr);
+            assertEquals(ExitCodes.ERROR, execute("-"));
+            assertEquals("SELECT 1;" + System.lineSeparator(), stdout.toString(StandardCharsets.UTF_8));
+            assertTrue(stderr.toString(StandardCharsets.UTF_8).contains("<stdin>:2:8:"));
+        } finally {
+            System.setIn(originalIn);
+            System.setOut(originalOut);
+            System.setErr(originalErr);
+        }
+    }
+
+    @Test
+    void invalidStdinDoesNotOverwriteOutputFile() throws IOException {
+        Path output = this.directory.resolve("formatted.hql");
+        Files.writeString(output, "existing output");
+        InputStream originalIn = System.in;
+        try {
+            System.setIn(new ByteArrayInputStream("select 1;\nselect from;".getBytes(StandardCharsets.UTF_8)));
+            assertEquals(ExitCodes.ERROR, execute("-", "--output", output.toString()));
+        } finally {
+            System.setIn(originalIn);
+        }
+        assertEquals("existing output", Files.readString(output));
     }
 
     private static int execute(String... arguments) {
