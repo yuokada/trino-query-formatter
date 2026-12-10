@@ -2,7 +2,6 @@ package io.github.yuokada.subcommand;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -23,7 +22,6 @@ import picocli.CommandLine.ParentCommand;
 import picocli.CommandLine.Spec;
 
 import io.github.yuokada.EntryCommand;
-import io.github.yuokada.api.FormatterApi;
 import io.github.yuokada.config.ConfigException;
 import io.github.yuokada.config.FormatConfig;
 import io.github.yuokada.config.LoadedProjectConfig;
@@ -203,12 +201,13 @@ public class Format implements Callable<Integer> {
             return ExitCodes.ERROR;
         }
 
+        DialectFormatter formatter = selectFormatter(kc);
         if (this.diff) {
-            return runDiffMode(this.sqlFile, kc);
+            return runDiffMode(this.sqlFile, formatter);
         }
 
         if (this.check) {
-            return runCheckMode(this.sqlFile, kc);
+            return runCheckMode(this.sqlFile, formatter);
         }
 
         String sourceName = isStdin ? "<stdin>" : this.sqlFile;
@@ -216,45 +215,29 @@ public class Format implements Callable<Integer> {
             System.err.println("Formatting: " + sourceName);
         }
 
-        if (this.dialect == Dialect.hive) {
-            return emitHiveScript(isStdin, sourceName, kc);
-        }
-
+        DialectFormatter.FormattedInput input = formatter.prepare(sourceName, isStdin);
+        boolean trino = this.dialect == Dialect.trino;
         try (OutputEmitter emitter = new OutputEmitter(this.outputPath)) {
             int[] count = {0};
-            if (isStdin) {
-                SqlInput.forEachStatementFromStdin((idx, stmt) -> {
-                    String result = FormatterApi.formatStatement(stmt, kc, this.indentSize);
-                    warnLongLines(result, sourceName);
-                    emitter.emit(result + ";");
-                    count[0]++;
-                });
-            } else {
-                SqlInput.forEachStatementFromFile(this.sqlFile, stmt -> {
-                    String result = FormatterApi.formatStatement(stmt, kc, this.indentSize);
-                    warnLongLines(result, sourceName);
-                    emitter.emit(result + ";");
-                    count[0]++;
-                });
-            }
-            if (isVerbose()) {
+            input.forEach(statement -> {
+                // Trino has historically excluded the appended terminator from this warning.
+                String measured = trino ? statement.substring(0, statement.length() - 1) : statement;
+                warnLongLines(measured, sourceName);
+                emitter.emit(statement);
+                count[0]++;
+            });
+            if (trino && isVerbose()) {
                 System.err.println("Formatted " + count[0] + " statement(s): " + sourceName);
             }
         }
         return ExitCodes.OK;
     }
 
-    private int emitHiveScript(boolean stdin, String source, KeywordCase keywordCase) throws IOException {
-        String sql =
-                stdin ? new String(System.in.readAllBytes(), StandardCharsets.UTF_8) : SqlInput.readFileUtf8(source);
-        List<String> statements = HiveFormatter.format(sql, source, keywordCase, this.indentSize);
-        try (OutputEmitter emitter = new OutputEmitter(this.outputPath)) {
-            for (String statement : statements) {
-                warnLongLines(statement, source);
-                emitter.emit(statement);
-            }
-        }
-        return ExitCodes.OK;
+    private DialectFormatter selectFormatter(KeywordCase keywordCase) {
+        return switch (this.dialect) {
+            case trino -> DialectFormatter.trino(keywordCase, this.indentSize);
+            case hive -> DialectFormatter.hive(keywordCase, this.indentSize);
+        };
     }
 
     private Integer validateOptions() {
@@ -320,7 +303,7 @@ public class Format implements Callable<Integer> {
         }
         List<Path> files = SqlFileCollector.collect(this.dirPath, this.excludePatterns, this.dialect == Dialect.hive);
         int[] counts = new int[3];
-        processDirectoryFiles(baseDir, files, kc, result -> {
+        processDirectoryFiles(baseDir, files, selectFormatter(kc), result -> {
             if (!result.stdout().isEmpty()) {
                 System.out.print(result.stdout());
             }
@@ -362,12 +345,12 @@ public class Format implements Callable<Integer> {
      * unless quiet mode is active.
      *
      * @param path the file path to check
-     * @param kc   the keyword case mode to apply during formatting
+     * @param formatter the selected SQL dialect formatter
      * @return {@link ExitCodes#OK} when already formatted, {@link ExitCodes#WARNING} otherwise
      * @throws IOException if the file cannot be read
      */
-    private Integer runCheckMode(String path, KeywordCase kc) throws IOException {
-        int exitCode = checkFormatted(path, kc);
+    private Integer runCheckMode(String path, DialectFormatter formatter) throws IOException {
+        int exitCode = checkFormatted(path, formatter);
         if (exitCode == ExitCodes.WARNING) {
             if (!isQuiet()) {
                 System.err.println("Would reformat: " + path);
@@ -384,12 +367,12 @@ public class Format implements Callable<Integer> {
      * <p>Color is enabled automatically when a terminal is attached ({@code System.console() != null}).
      *
      * @param path the file path to diff
-     * @param kc   the keyword case mode to apply during formatting
+     * @param formatter the selected SQL dialect formatter
      * @return {@link ExitCodes#OK} when already formatted, {@link ExitCodes#WARNING} otherwise
      * @throws IOException if the file cannot be read
      */
-    private Integer runDiffMode(String path, KeywordCase kc) throws IOException {
-        String diffOutput = diffFormatted(path, kc);
+    private Integer runDiffMode(String path, DialectFormatter formatter) throws IOException {
+        String diffOutput = diffFormatted(path, formatter);
         if (diffOutput == null) {
             return ExitCodes.OK;
         }
@@ -398,12 +381,12 @@ public class Format implements Callable<Integer> {
     }
 
     private void processDirectoryFiles(
-            Path baseDir, List<Path> files, KeywordCase kc, Consumer<DirectoryFormatResult> consumer)
+            Path baseDir, List<Path> files, DialectFormatter formatter, Consumer<DirectoryFormatResult> consumer)
             throws IOException {
         int parallelism = directoryParallelism(files.size());
         if (parallelism <= 1) {
             for (Path file : files) {
-                consumer.accept(formatDirectoryFile(baseDir, file, kc));
+                consumer.accept(formatDirectoryFile(baseDir, file, formatter));
             }
             return;
         }
@@ -414,13 +397,13 @@ public class Format implements Callable<Integer> {
             int nextFile = 0;
             while (nextFile < files.size() && pending.size() < parallelism) {
                 Path file = files.get(nextFile++);
-                pending.add(pool.submit(() -> formatDirectoryFile(baseDir, file, kc)));
+                pending.add(pool.submit(() -> formatDirectoryFile(baseDir, file, formatter)));
             }
             while (!pending.isEmpty()) {
                 consumer.accept(pending.remove().get());
                 if (nextFile < files.size()) {
                     Path file = files.get(nextFile++);
-                    pending.add(pool.submit(() -> formatDirectoryFile(baseDir, file, kc)));
+                    pending.add(pool.submit(() -> formatDirectoryFile(baseDir, file, formatter)));
                 }
             }
         } catch (InterruptedException e) {
@@ -433,11 +416,11 @@ public class Format implements Callable<Integer> {
         }
     }
 
-    private DirectoryFormatResult formatDirectoryFile(Path baseDir, Path file, KeywordCase kc) {
+    private DirectoryFormatResult formatDirectoryFile(Path baseDir, Path file, DialectFormatter formatter) {
         String relative = baseDir.relativize(file.toAbsolutePath().normalize()).toString();
         try {
             if (this.diff) {
-                String diffOutput = diffFormatted(file.toString(), kc);
+                String diffOutput = diffFormatted(file.toString(), formatter);
                 String output = "===== "
                         + relative
                         + " ====="
@@ -446,7 +429,7 @@ public class Format implements Callable<Integer> {
                 int exitCode = diffOutput == null ? ExitCodes.OK : ExitCodes.WARNING;
                 return new DirectoryFormatResult(exitCode, output, "");
             }
-            int exitCode = checkFormatted(file.toString(), kc);
+            int exitCode = checkFormatted(file.toString(), formatter);
             String err = exitCode == ExitCodes.WARNING && !isQuiet()
                     ? "Would reformat: " + relative + System.lineSeparator()
                     : "";
@@ -461,18 +444,18 @@ public class Format implements Callable<Integer> {
         }
     }
 
-    private int checkFormatted(String path, KeywordCase kc) throws IOException {
+    private int checkFormatted(String path, DialectFormatter formatter) throws IOException {
         String original = normalizeNewlines(SqlInput.readFileUtf8(path)).stripTrailing();
-        String formattedStr = formattedFile(path, kc);
+        String formattedStr = formattedFile(path, formatter);
         if (!formattedStr.equals(original)) {
             return ExitCodes.WARNING;
         }
         return ExitCodes.OK;
     }
 
-    private String diffFormatted(String path, KeywordCase kc) throws IOException {
+    private String diffFormatted(String path, DialectFormatter formatter) throws IOException {
         String original = normalizeNewlines(SqlInput.readFileUtf8(path)).stripTrailing();
-        String formattedStr = formattedFile(path, kc);
+        String formattedStr = formattedFile(path, formatter);
         if (formattedStr.equals(original)) {
             return null;
         }
@@ -486,18 +469,11 @@ public class Format implements Callable<Integer> {
                 colorize);
     }
 
-    private String formattedFile(String path, KeywordCase kc) throws IOException {
-        if (this.dialect == Dialect.hive) {
-            return normalizeNewlines(String.join(
-                            "\n", HiveFormatter.format(SqlInput.readFileUtf8(path), path, kc, this.indentSize)))
-                    .stripTrailing();
-        }
+    private String formattedFile(String path, DialectFormatter formatter) throws IOException {
         StringBuilder formatted = new StringBuilder();
-        SqlInput.forEachStatementFromFile(path, stmt -> {
-            formatted
-                    .append(FormatterApi.formatStatement(stmt, kc, this.indentSize))
-                    .append(";\n");
-        });
+        formatter
+                .prepare(path, false)
+                .forEach(statement -> formatted.append(statement).append('\n'));
         return normalizeNewlines(formatted.toString()).stripTrailing();
     }
 
