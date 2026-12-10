@@ -40,6 +40,13 @@ class FormatTest {
     }
 
     @Test
+    void publicIndentationHelperPreservesRemainderAndLineEndings() {
+        String sql = "SELECT\n   id\n FROM customers\n";
+        assertEquals(sql, FormatterApi.applyIndentSize(sql, 2));
+        assertEquals("SELECT\n     id\n FROM customers\n", FormatterApi.applyIndentSize(sql, 4));
+    }
+
+    @Test
     void streamsTrinoStdinAndPreservesFileDelimiterRules(@TempDir Path tempDir) throws IOException {
         String complete = "select 1\\G\n";
         String script = complete + "select 2";
