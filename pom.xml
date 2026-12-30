@@ -14,8 +14,8 @@
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
         <quarkus.platform.version>3.40.2</quarkus.platform.version>
         <skipITs>true</skipITs>
-        <surefire-plugin.version>3.6.1</surefire-plugin.version>
-        <surefire-report-plugin.version>3.6.1</surefire-report-plugin.version>
+        <surefire-plugin.version>3.7.0</surefire-plugin.version>
+        <surefire-report-plugin.version>3.7.0</surefire-report-plugin.version>
         <checkstyle.version>3.6.0</checkstyle.version>
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
