@@ -1,5 +1,5 @@
 ---
-name: Call Dependabot Auto-Approve
+name: Approve and merge Dependabot updates
 
 on: pull_request
 
@@ -8,17 +8,9 @@ permissions:
   contents: write
 
 jobs:
-  call-auto-approve:
+  call-dependency-updates:
     if: github.actor == 'dependabot[bot]'
-    uses: yuokada/shared-github-actions/.github/workflows/autoapprove-dependabot.yml@master
+    uses: yuokada/shared-github-actions/.github/workflows/dependency-updates.yml@master
     with:
       actor: ${{ github.actor }}
-    secrets: inherit
-
-  call-auto-merge:
-    needs: call-auto-approve
-    if: github.actor == 'dependabot[bot]'
-    uses: yuokada/shared-github-actions/.github/workflows/automerge-dependabot.yml@master
-    with:
-      actor: ${{ github.actor }}
-    secrets: inherit
+      merge: true
